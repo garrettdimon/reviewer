@@ -107,27 +107,8 @@ module Reviewer
         failed_results.each do |result|
           output.newline
           output.printer.puts(:failure, "#{result.tool_name}:")
-          print_truncated_output(result.stdout)
+          print_tool_output(result)
         end
-      end
-
-      def print_truncated_output(text)
-        content = text.to_s.strip
-        return if content.empty?
-
-        lines = content.lines
-        print_lines(lines.first(10))
-        print_truncation_notice(lines.size - 10)
-      end
-
-      def print_lines(lines)
-        lines.each { |line| output.printer.puts(:default, line.chomp) }
-      end
-
-      def print_truncation_notice(remaining)
-        return unless remaining.positive?
-
-        output.printer.puts(:muted, "[#{remaining} more lines]")
       end
     end
   end

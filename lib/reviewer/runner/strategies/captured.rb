@@ -202,14 +202,12 @@ module Reviewer
         #
         # @return [void]
         def show_captured_stderr
-          stderr = runner.stderr.to_s
+          stderr = Output.scrub(runner.stderr, stdout: runner.stdout)
           return if stderr.empty?
-
-          scrubbed_stderr = Output.scrub(stderr)
 
           runner.output.divider
           runner.output.newline
-          runner.formatter.guidance('Runtime Errors:', scrubbed_stderr)
+          runner.formatter.guidance('Runtime Errors:', stderr)
         end
 
         # A failure with nothing to show keeps its result. Running the command again could replace

@@ -113,11 +113,12 @@ module Reviewer
       end
 
       def self.build_missing(runner)
+        shell_result = runner.shell.result
         new(
           **base_attributes(runner),
           state: :missing,
-          exit_status: runner.shell.result.exit_status, duration: 0,
-          stdout: nil, stderr: nil
+          exit_status: shell_result.exit_status, duration: 0,
+          stdout: shell_result.stdout, stderr: shell_result.stderr
         )
       end
 

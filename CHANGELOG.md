@@ -21,6 +21,11 @@
   crashing. A `prepare` command that exists but can't be started fails its tool the same way.
 - Fail a review that was killed or couldn't be started even when `max_exit_status` is higher, since the
   status isn't the tool's own.
+- Show why Rake aborted when the reason is an error in Rake itself, or when nothing was printed to
+  standard output. Both used to be removed, along with anything printed after Rake's report.
+- Keep what a missing tool printed, in text and in the `stdout` and `stderr` of its JSON result. A
+  script that failed and then called an absent command used to lose its output.
+- Show errors that a failed tool wrote to standard error in `--format summary`.
 
 ## [1.2.0] - 2026-09-24
 

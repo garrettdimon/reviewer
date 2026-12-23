@@ -183,7 +183,7 @@ Usage errors include `error.code: "unrecognized_selector"` for an unknown tool, 
 | Tool state | Execution fields | Compatibility flags |
 |---|---|---|
 | `passed`, `failed` | Command, status, and duration are populated; nil output fields are omitted | Omitted |
-| `missing` | Command is present, status is `127`, and nil output fields are omitted | `missing: true` |
+| `missing` | Command is present, status is `127`, any output from trying to run it is kept, and nil output fields are omitted | `missing: true` |
 | `skipped`, `not_run` | Command, status, duration, stdout, and stderr are explicit JSON null | `skipped: true` only for `skipped` |
 
 Consumers should use `state` whenever `schema_version >= 1`. For older payloads, check `skipped`,

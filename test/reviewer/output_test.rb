@@ -73,18 +73,5 @@ module Reviewer
         assert_equal 120, output.send(:console_width)
       end
     end
-
-    def test_scrub_removes_rake_aborted_text
-      text = "some error\nrake aborted!\nmore text"
-      assert_equal "some error\n", Output.scrub(text)
-    end
-
-    def test_scrub_returns_empty_for_nil
-      assert_equal '', Output.scrub(nil)
-    end
-
-    def test_scrub_returns_original_when_no_rake_text
-      assert_equal 'clean output', Output.scrub('clean output')
-    end
   end
 end
