@@ -110,7 +110,7 @@ fmt rubocop staged
 | Option | Output |
 |---|---|
 | Default | Streams a single tool; captures batches and reports any fail-fast tail |
-| `--format summary` | One result line per runnable tool plus explicit state totals |
+| `--format summary` | One line for each tool that ran, then how the run ended |
 | `-j`, `--json`, or `--format json` | Structured JSON for automation |
 | `-r` or `--raw` | Direct passthrough output |
 
@@ -120,6 +120,25 @@ when no summary is available.
 
 Use `rvw --capabilities` to print JSON describing configured tools, tags, keywords, and common
 agent workflows without running review commands.
+
+### How a run ends
+
+Text output always ends with the result, after one line for each reason a tool didn't run. Tools that
+aren't installed are listed first, with how to install them.
+
+```text
+Skipped, no matching files: Tests
+Skipped, checks the whole project: Brakeman, Bundle Audit. To run: rvw brakeman bundle_audit
+✓ 1 passed, 3 skipped (0.1s)
+```
+
+| Last line starts with | Meaning |
+|---|---|
+| `✓` | At least one tool ran, and none failed |
+| `✗` | A tool failed, or the request was a usage error |
+| `-` | No tools ran, which isn't an error |
+
+Use [review JSON](#consume-review-json) for anything a program reads. The wording here can change.
 
 ## Consume review JSON
 

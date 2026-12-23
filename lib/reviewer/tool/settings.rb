@@ -43,10 +43,13 @@ module Reviewer
       def disabled? = skip_in_batch?
       def enabled? = !skip_in_batch?
 
-      # The human-readable name of the tool
+      # The human-readable name of the tool, on one line. YAML can also read it as a number.
       #
-      # @return [String] the configured name or capitalized tool key
-      def name = config.fetch(:name) { tool_key.to_s.capitalize }
+      # @return [String] the configured name, or the capitalized tool key when it's blank
+      def name
+        configured = config[:name].to_s.split.join(' ')
+        configured.empty? ? tool_key.to_s.capitalize : configured
+      end
 
       # The human-readable description of what the tool does
       #

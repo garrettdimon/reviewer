@@ -151,8 +151,7 @@ module Reviewer
       stdout, stderr, status = run_cli(directory, '-f', 'staged_only.rb')
 
       assert status.success?, stderr
-      assert_match(/Broad/, stdout)
-      assert_match(/Skipped \(no matching files\)/, stdout)
+      assert_match(/Skipped, checks the whole project: .*Broad/, stdout)
       assert_equal [invocation('file_aware', 'staged_only.rb')], invocations(directory)
     ensure
       FileUtils.rm_f(log_path(directory))

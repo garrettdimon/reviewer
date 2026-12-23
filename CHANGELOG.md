@@ -21,9 +21,14 @@ Some runs that used to pass will now fail. The problem was already there, but Re
 Also check anything that reads Reviewer's output:
 
 - **Review JSON has new fields.** Nothing was removed or renamed, and `schema_version` is still 1.
+- **Text output ends differently.** Scripts that search it for `All passed`, `seconds`,
+  `Skipped (no matching files)`, `stopped after failure` or `not_run` need updating, or can use `--json`.
 
 ### Added
 
+- **A result at the end of every text run:** such as `✓ 1 passed, 3 skipped (0.1s)`, after one line for
+  each reason a tool didn't run. `✓` appears only when a tool ran. When tools were skipped because
+  they check the whole project, `rvw` shows the command to run them.
 - **More detail in review JSON:** each tool gets a `reason` when it didn't run, the `files` its command
   was given, and how to `install` it when it's missing. The report's `request` has the selectors and
   files that were asked for.

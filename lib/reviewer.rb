@@ -210,6 +210,7 @@ module Reviewer
         Setup.run(configuration: configuration)
       else
         formatter.first_run_skip
+        Session::Formatter.new(output).no_configuration
       end
     end
 

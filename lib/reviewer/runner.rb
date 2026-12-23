@@ -58,10 +58,9 @@ module Reviewer
     #
     # @return [Integer] the exit status from the command
     def run
-      # Skip if files were requested but none match this tool's pattern
+      # Skip if the tool can't be limited to the requested files. The end of the run says why.
       if command.skip?
         @skipped = true
-        show_skipped
         return 0
       end
 
@@ -116,17 +115,6 @@ module Reviewer
     # @return [void]
     def identify_tool
       stream_output { formatter.tool_summary(tool) }
-    end
-
-    # Shows that a tool was skipped due to no matching files.
-    # Only displays in streaming mode; non-streaming modes report skips in the final summary.
-    #
-    # @return [void]
-    def show_skipped
-      stream_output do
-        formatter.tool_summary(tool)
-        formatter.skipped
-      end
     end
 
     # Runs the relevant strategy to either capture or pass through command output.

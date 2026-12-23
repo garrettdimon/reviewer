@@ -43,6 +43,9 @@ module CLIProject
     end
   end
 
+  # Removes the time a run took, which differs every time
+  def without_time(text) = text.gsub(/ \(\d+\.\ds\)$/, '')
+
   def rvw(directory, *, **) = run_executable('rvw', directory, *, **)
   def fmt(directory, *, **) = run_executable('fmt', directory, *, **)
 

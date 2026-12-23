@@ -55,7 +55,7 @@ module Reviewer
       # @param reason [String] why the tool was skipped
       #
       # @return [void]
-      def skipped(reason = 'no matching files')
+      def skipped(reason)
         printer.print(:muted, 'Skipped')
         printer.puts(:muted, " (#{reason})")
         output.newline

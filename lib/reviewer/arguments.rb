@@ -159,15 +159,7 @@ module Reviewer
     # The output format for results
     #
     # @return [Symbol] the output format (:streaming, :summary, or :json)
-    def format
-      return :json if json?
-
-      value = options[:format].to_sym
-      return value if KNOWN_FORMATS.include?(value)
-
-      session_formatter.invalid_format(options[:format], KNOWN_FORMATS) unless missing_value?
-      :streaming
-    end
+    def format = @format ||= requested_format
 
     # Whether output should be streamed directly (not captured for later formatting)
     #
@@ -187,6 +179,17 @@ module Reviewer
     end
 
     private
+
+    # An unknown format is warned about here, so `format` remembers the answer to say it only once
+    def requested_format
+      return :json if json?
+
+      value = options[:format].to_sym
+      return value if KNOWN_FORMATS.include?(value)
+
+      session_formatter.invalid_format(options[:format], KNOWN_FORMATS) unless missing_value?
+      :streaming
+    end
 
     # Slop passes every value so far, so each occurrence is checked by what it added
     def validation_callback(option)
