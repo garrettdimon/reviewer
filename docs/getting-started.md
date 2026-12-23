@@ -174,6 +174,7 @@ rvw tests
 ```
 
 Reviewer stops after the first tool failure so the output stays focused. Missing executables are
-reported but do not make the review fail.
+reported but do not make the review fail, unless the tool is marked
+[`required: true`](configuration.md).
 
 Next, read the [usage guide](usage.md). Return to the [documentation index](README.md).

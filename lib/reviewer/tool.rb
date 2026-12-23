@@ -27,6 +27,7 @@ module Reviewer
                    :enabled?,
                    :disabled?,
                    :skip_in_batch?,
+                   :required?,
                    :max_exit_status,
                    :supports_files?
 

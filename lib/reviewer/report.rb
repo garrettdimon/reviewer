@@ -11,6 +11,9 @@ module Reviewer
 
     NO_TOOLS_RAN = 'No tools ran'
 
+    # Exit status when nothing failed but a required tool isn't installed
+    REQUIRED_TOOL_MISSING = 3
+
     # Builds the zero-valued summary shared by empty and error envelopes.
     # @return [Hash] all result-state counts and duration set to zero
     def self.empty_summary
@@ -77,12 +80,16 @@ module Reviewer
       @duration = seconds
     end
 
-    # The results that failed the run. The verdict, exit code and last line of text all come from these.
+    # The results that failed the run: tools that failed or, when none did, required tools that
+    # aren't installed. The verdict, exit code and last line of text all come from these.
     #
     # @return [Array<Runner::Result>] none when the run passed
-    def blocking_results = results.select(&:failed?)
+    def blocking_results
+      failed = results.select(&:failed?)
+      failed.any? ? failed : results.select(&:required_missing?)
+    end
 
-    # Whether every tool that ran passed
+    # Whether every tool that ran passed and no required tool was missing
     #
     # @return [Boolean] true if nothing failed the run
     def success? = blocking_results.empty?
@@ -93,8 +100,13 @@ module Reviewer
     # does, on an unknown option -- was indistinguishable from the usage errors
     # `Session::USAGE_ERROR` reports.
     #
-    # @return [Integer] 0 when the run passed, 1 when it did not
-    def exit_code = success? ? 0 : 1
+    # @return [Integer] 0 when the run passed, 1 when a tool failed, 3 when none did but a required
+    #   tool was missing
+    def exit_code
+      return 0 if success?
+
+      blocking_results.first.failed? ? 1 : REQUIRED_TOOL_MISSING
+    end
 
     # Returns results for tools whose executables were not found
     #

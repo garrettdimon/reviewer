@@ -14,7 +14,8 @@ Run that tool with `rvw rubocop`. Run every tool included in the default batch w
 ## Tool order and selection
 
 Tools run in YAML order. Put checks that should stop the review near the beginning: Reviewer stops
-after the first executed failure, while a missing executable is reported and the batch continues.
+after the first executed failure, while a missing executable is reported and the batch continues, even
+when the tool is `required`.
 
 Set `skip_in_batch: true` to exclude a tool from bare `rvw` while keeping it available by an
 explicit tool key. Tags select enabled tools that share a configured category.
@@ -28,6 +29,26 @@ brakeman:
   commands:
     review: bundle exec brakeman --no-pager -q
 ```
+
+A tool that isn't installed doesn't fail a run. Set `required: true` when it should:
+
+```yaml
+bundle_audit:
+  required: true
+  commands:
+    install: gem install bundler-audit
+    review: bundle-audit check --no-update
+```
+
+The other tools still run. If none of them fails, the run exits 3 and names the missing tool. The
+setting applies only when the tool is selected and its command runs, so a tool skipped by a file scope
+still doesn't fail the run. `rvw failed` retries only tools that ran, so select the tool by name once
+it's installed.
+
+Reviewer treats a tool as not installed when its command exits 127, as a shell does for a command it
+can't find. A package manager may use another status: `bundle exec` exits 1 for a gem outside the
+bundle. That's an ordinary failure, so it fails the run with or without `required`, unless
+`max_exit_status` accepts the status.
 
 `disabled` is deprecated. Existing configurations still treat `disabled: true` as
 `skip_in_batch: true`, but `skip_in_batch` wins when both keys are present. Replace `disabled` when

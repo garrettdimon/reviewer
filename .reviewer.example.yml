@@ -2,6 +2,7 @@
 #
 # <tool-key>:
 #  skip_in_batch: true          # Exclude from bare `rvw`; keep available by key.
+#  required: true               # Fail the run when this tool is selected but isn't installed.
 #  name:                        # Defaults to the tool key.
 #  description:
 #  tags: [ruby, dependencies]
@@ -35,6 +36,7 @@
 # Complete supported example:
 tool-name-key:
   skip_in_batch: true
+  required: true
   name: Tool
   description: A tool that finds issues and fixes code.
   tags: [syntax, security]

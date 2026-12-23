@@ -147,7 +147,7 @@ class DocumentationTest < Minitest::Test
     tool = YAML.safe_load_file('.reviewer.example.yml').fetch('tool-name-key')
 
     supported_keys = [
-      [tool, %w[skip_in_batch name description tags links commands files env flags summary]],
+      [tool, %w[skip_in_batch required name description tags links commands files env flags summary]],
       [tool.fetch('links'), %w[home install ignore_syntax disable_syntax]],
       [tool.fetch('commands'), %w[install prepare review format max_exit_status]],
       [tool.fetch('files'), %w[review format flag separator pattern map_to_tests]],

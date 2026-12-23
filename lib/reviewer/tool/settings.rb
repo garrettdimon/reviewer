@@ -40,6 +40,11 @@ module Reviewer
         end
       end
 
+      # Whether the run should fail when this tool is selected but isn't installed
+      #
+      # @return [Boolean] true if the tool is configured as required
+      def required? = config.fetch(:required) { false }
+
       def disabled? = skip_in_batch?
       def enabled? = !skip_in_batch?
 

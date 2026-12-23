@@ -29,14 +29,16 @@ module Reviewer
 
     # Runs the review command for the current set of tools
     #
-    # @return [Integer] 0 when the run passed, 1 when a tool failed, 2 for a usage error
+    # @return [Integer] 0 when the run passed, 1 when a tool failed, 2 for a usage error, 3 when a
+    #   required tool is missing
     def review
       run_tools(:review)
     end
 
     # Runs the format command for the current set of tools
     #
-    # @return [Integer] 0 when the run passed, 1 when a tool failed, 2 for a usage error
+    # @return [Integer] 0 when the run passed, 1 when a tool failed, 2 for a usage error, 3 when a
+    #   required tool is missing
     def format
       run_tools(:format)
     end
