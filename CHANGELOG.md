@@ -18,6 +18,11 @@ Some runs that used to pass will now fail. The problem was already there, but Re
 - **Git can't list your files:** `staged`, `unstaged`, `modified` and `untracked` now exit 2 before any
   tool runs. Reviewer used to continue with whatever files were left, or review nothing and exit 0.
 
+### Added
+
+- **A guide for CI and coding agents:** how to keep Reviewer's exit status, what a passing run doesn't
+  prove, and a script that fails unless specific checks passed.
+
 ### Fixed
 
 **Wrong results**
@@ -53,6 +58,11 @@ Some runs that used to pass will now fail. The problem was already there, but Re
 - An invalid `.reviewer.yml` is explained in text instead of with a backtrace. A blank `review` command
   and a setting of the wrong kind, such as `files` that isn't a mapping, are invalid too.
 - `--json` with `--raw` prints only JSON.
+
+**Documentation**
+
+- The usage guide recommends `rvw branched` for pull requests. It recommended `rvw modified`, which leaves
+  out committed work and new files.
 
 ## [1.2.0] - 2026-09-24
 

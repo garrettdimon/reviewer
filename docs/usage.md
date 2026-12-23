@@ -135,7 +135,7 @@ State describes the terminal disposition Reviewer acts on. For executed failures
 | `passed` | The command executed within its configured threshold | `true` | None |
 | `failed` | The command executed outside its configured threshold | `false` | Exit `1` |
 | `skipped` | The tool cannot accept the file scope, or no requested files matched | `false` | None |
-| `missing` | The executable was unavailable | `false` | None in 1.1 |
+| `missing` | The executable was unavailable | `false` | None |
 | `not_run` | An earlier tool failed and fail-fast stopped the batch | `false` | None |
 
 This compact example shows the difference between tool and aggregate success:
@@ -237,6 +237,23 @@ successful no-op because the selector itself was complete.
 A tool may pass with a nonzero process status when its `commands.max_exit_status` allows it. Reviewer
 returns its own status above instead of forwarding the tool's process status.
 
+A pipe replaces that status with the last command's, so `rvw | tail` exits 0 even when a tool failed.
+Run `rvw` on its own, or use `set -o pipefail` in shells that support it.
+
+### What a passing run doesn't tell you
+
+Reviewer reports what each command's exit status says. A few passing runs prove less than they seem to:
+
+- **`max_exit_status` can hide failures.** Any status up to it passes, unless the command couldn't
+  start or was killed, so set it only for a tool whose low nonzero statuses mean something other than
+  failure.
+- **A test command can pass without running any tests.** RSpec fails when it finds none only with
+  `config.fail_if_no_examples = true`.
+- **A file-scoped run checks only those files.** Tools without a `files:` block are skipped, so run
+  `rvw` without a scope before relying on them.
+- **Missing and skipped tools don't fail the run.** To insist on particular checks, see
+  [require specific checks](#require-specific-checks).
+
 ## Workflow examples
 
 Before a commit, review staged files:
@@ -245,11 +262,14 @@ Before a commit, review staged files:
 rvw staged
 ```
 
-For a pull request, review all local changes:
+For a pull request, review everything the branch changes, committed or not:
 
 ```console
-rvw modified
+rvw branched
 ```
+
+This needs `origin/HEAD` and the history back to where the branch split from it. See
+[target files](#target-files) for how to set up both.
 
 After a failure, rerun only the failed tools:
 
@@ -261,6 +281,36 @@ In CI, request JSON and use Reviewer's exit status as the gate:
 
 ```console
 rvw --json
+```
+
+### For coding agents
+
+- Run `rvw --capabilities` once to learn the tool names, tags, and keywords.
+- Read the exit status directly rather than through `tail` or `grep`.
+- With `--json`, check each tool's `state`. A run can succeed while a tool was skipped or missing.
+- Pass paths with `-f`. A bare path is treated as a tool name.
+
+### Require specific checks
+
+A missing or skipped tool doesn't fail a run. When some checks must pass, save this script in the
+project, list them by configuration key, and run it in CI instead of `rvw`:
+
+```ruby
+require 'json'
+require 'open3'
+
+required = %w[rubocop tests]
+
+output, status = Open3.capture2('bundle', 'exec', 'rvw', '--json', binmode: true)
+puts output
+exit(status.exitstatus || 1) unless status.success?
+
+report = JSON.parse(output)
+abort 'Not a successful Reviewer report' unless report.values_at('schema_version', 'success') == [1, true]
+
+passed = report['tools'].select { |tool| tool['state'] == 'passed' }.map { |tool| tool['tool'] }
+unmet = required - passed
+abort "Required checks did not pass: #{unmet.join(', ')}" if unmet.any?
 ```
 
 See [recipes](recipes.md) for configuration examples. Return to the

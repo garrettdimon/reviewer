@@ -95,6 +95,27 @@ class DocumentationTest < Minitest::Test
     end
   end
 
+  # The status each report should give the documented script, and what it should print to stderr
+  REQUIRED_CHECK_RUNS = {
+    'both passed' => [{ rubocop: 'passed', tests: 'passed' }, 0, 0, ''],
+    'one is missing' => [{ rubocop: 'missing', tests: 'passed' }, 0, 1, "Required checks did not pass: rubocop\n"],
+    'one is not configured' => [{ tests: 'passed' }, 0, 1, "Required checks did not pass: rubocop\n"],
+    'one was skipped' => [{ rubocop: 'skipped', tests: 'passed' }, 0, 1, "Required checks did not pass: rubocop\n"],
+    'neither ran' => [{ rubocop: 'skipped', tests: 'missing' }, 0, 1, "Required checks did not pass: rubocop, tests\n"],
+    'one failed' => [{ rubocop: 'failed', tests: 'not_run' }, 1, 1, ''],
+    'the request was invalid' => [{}, 2, 2, '']
+  }.freeze
+
+  def test_required_checks_script_fails_unless_every_check_passed
+    script = fenced_blocks(File.read('docs/usage.md'), 'ruby').find { |block| block.include?('required = ') }
+
+    REQUIRED_CHECK_RUNS.each do |situation, (states, reviewer_status, expected_status, expected_error)|
+      stderr, status = run_with_report(script, states, reviewer_status)
+
+      assert_equal [expected_status, expected_error], [status, stderr], situation
+    end
+  end
+
   def test_minitest_recipe_runs_every_selected_file
     recipes = fenced_blocks(File.read('docs/recipes.md'), 'yaml').map { |block| YAML.safe_load(block) }
     command = recipes.find { |recipe| recipe.key?('tests') }.dig('tests', 'files', 'review')
@@ -148,6 +169,22 @@ class DocumentationTest < Minitest::Test
   end
 
   private
+
+  # Runs a documented script against a stand-in for `bundle exec rvw --json`
+  def run_with_report(script, states, reviewer_status)
+    tools = states.map { |key, state| { tool: key, state: state } }
+    report = { schema_version: 1, success: reviewer_status.zero?, tools: tools }
+
+    Dir.mktmpdir do |directory|
+      bundle = File.join(directory, 'bundle')
+      File.write(bundle, "#!/bin/sh\necho '#{report.to_json}'\nexit #{reviewer_status}\n")
+      File.chmod(0o755, bundle)
+      environment = { 'PATH' => "#{directory}:#{ENV.fetch('PATH')}" }
+      # Bundler could put the real `bundle` back first, which would run this suite again
+      _stdout, stderr, status = Bundler.with_unbundled_env { Open3.capture3(environment, RbConfig.ruby, '-e', script) }
+      [stderr, status.exitstatus]
+    end
+  end
 
   def markdown_targets(markdown)
     markdown.to_s.scan(/(?<!!)\[[^\]]+\]\(([^)]+)\)/).flatten
