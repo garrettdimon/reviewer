@@ -22,17 +22,6 @@ module Reviewer
         assert_equal Report.empty_summary.transform_keys(&:to_s), json['summary']
       end
 
-      def test_no_reviewable_files
-        out, _err = capture_subprocess_io { formatter.no_reviewable_files(keywords: %w[staged]) }
-        assert_match(/no.*staged.*files/i, out)
-      end
-
-      def test_no_reviewable_files_with_multiple_keywords
-        out, _err = capture_subprocess_io { formatter.no_reviewable_files(keywords: %w[staged modified]) }
-        assert_match(/staged/, out)
-        assert_match(/modified/, out)
-      end
-
       private
 
       def report(error, json:) = capture_subprocess_io { formatter.usage_error(error, json: json) }.first

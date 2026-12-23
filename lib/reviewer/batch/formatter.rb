@@ -71,20 +71,6 @@ module Reviewer
         end
       end
 
-      # Displays a message when `rvw failed` is used but no tools failed in the last run
-      #
-      # @return [void]
-      def no_failures_to_retry
-        printer.puts(:muted, 'No failures to retry')
-      end
-
-      # Displays a message when `rvw failed` is used but no previous run exists in history
-      #
-      # @return [void]
-      def no_previous_run
-        printer.puts(:muted, 'No previous run found')
-      end
-
       private
 
       def print_missing_hint(name, tool)

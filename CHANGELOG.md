@@ -49,6 +49,8 @@ Some runs that used to pass will now fail. The problem was already there, but Re
 - `--format summary` shows what a failed tool wrote to standard error.
 - A tool reported as not installed keeps anything its command printed, in text and JSON.
 - Rake's own errors are shown, such as a task that doesn't exist, along with anything printed after them.
+- `fmt` says when no selected tool has a `format` command. It used to print a check mark.
+- `rvw failed --json` says when there was no earlier run, as text already did.
 
 **Configuration and usage errors**
 

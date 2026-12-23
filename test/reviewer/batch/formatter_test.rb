@@ -10,16 +10,6 @@ module Reviewer
         @formatter = Batch::Formatter.new(@output)
       end
 
-      def test_no_failures_to_retry
-        out, _err = capture_subprocess_io { @formatter.no_failures_to_retry }
-        assert_match(/No failures to retry/i, out)
-      end
-
-      def test_no_previous_run
-        out, _err = capture_subprocess_io { @formatter.no_previous_run }
-        assert_match(/No previous run found/i, out)
-      end
-
       def test_run_summary_shows_tool_names
         entries = [
           { name: 'Rubocop', files: [] },
