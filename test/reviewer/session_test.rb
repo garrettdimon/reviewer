@@ -135,9 +135,10 @@ module Reviewer
     def test_warns_about_unrecognized_keywords
       tools_collection = Tools.new(config_file: Reviewer.configuration.file)
       tools_collection.stub(:current, [build_tool(:list)]) do
-        session = build_session(arguments: Arguments.new(%w[lsit]), tools: tools_collection)
-        out, _err = capture_subprocess_io { session.review }
-        assert_match(/lsit/, out)
+        session = build_session(arguments: Arguments.new(%w[lsit zzz]), tools: tools_collection)
+        out, _err = capture_subprocess_io { assert_equal Session::USAGE_ERROR, session.review }
+        assert_match(/Unrecognized: lsit, zzz$/, out)
+        assert_match(/^lsit: did you mean 'list'\?$/, out)
       end
     end
 
