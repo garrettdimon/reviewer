@@ -28,6 +28,13 @@ module Reviewer
     #   @return [Boolean, nil] compatibility value that is true only for skipped results
     # @!attribute [r] missing
     #   @return [Boolean, nil] compatibility value that is true only for missing results
+    # @!attribute [r] reason
+    #   @return [Symbol, nil] why the tool didn't run (:no_matching_files, :does_not_accept_files,
+    #     :command_not_found, :earlier_failure)
+    # @!attribute [r] files
+    #   @return [Array<String>, nil] the paths the command was given, or nil when it was given none
+    # @!attribute [r] install
+    #   @return [String, nil] how to install a missing tool, as a command or a link
     Result = Struct.new(
       :tool_key,
       :tool_name,
@@ -43,6 +50,9 @@ module Reviewer
       :summary_pattern,
       :summary_label,
       :state,
+      :reason,
+      :files,
+      :install,
       keyword_init: true
     ) do
       # Freeze on initialization to maintain immutability like Data.define
@@ -78,11 +88,10 @@ module Reviewer
       # @return [Result] an immutable not-run result
       def self.not_run(tool:, command_type:)
         new(
-          tool_key: tool.key,
-          tool_name: tool.name,
-          command_type: command_type,
+          **identity(tool, command_type),
           command_string: nil,
           state: :not_run,
+          reason: :earlier_failure,
           exit_status: nil,
           duration: nil,
           stdout: nil,
@@ -90,24 +99,30 @@ module Reviewer
         )
       end
 
-      def self.base_attributes(runner)
-        tool = runner.tool
+      # What every result says about its tool, whether or not it ran
+      def self.identity(tool, command_type)
         {
           tool_key: tool.key,
           tool_name: tool.name,
-          command_type: runner.command.type,
-          command_string: runner.reported_command.string
+          command_type: command_type
+        }
+      end
+
+      def self.base_attributes(runner)
+        reported = runner.reported_command
+        {
+          **identity(runner.tool, runner.command.type),
+          command_string: reported.string,
+          files: (reported.files if reported.files.any?)
         }
       end
 
       def self.build_skipped(runner)
-        tool = runner.tool
         new(
-          tool_key: tool.key,
-          tool_name: tool.name,
-          command_type: runner.command.type,
+          **identity(runner.tool, runner.command.type),
           command_string: nil,
           state: :skipped,
+          reason: runner.command.skip_reason,
           exit_status: nil, duration: nil, stdout: nil, stderr: nil
         )
       end
@@ -117,6 +132,8 @@ module Reviewer
         new(
           **base_attributes(runner),
           state: :missing,
+          reason: :command_not_found,
+          install: runner.tool.install_hint,
           exit_status: shell_result.exit_status, duration: 0,
           stdout: shell_result.stdout, stderr: shell_result.stderr
         )
@@ -137,7 +154,7 @@ module Reviewer
         )
       end
 
-      private_class_method :base_attributes, :build_skipped, :build_missing, :build_executed
+      private_class_method :identity, :base_attributes, :build_skipped, :build_missing, :build_executed
 
       def passed? = state?(:passed)
       def failed? = state?(:failed)
@@ -211,7 +228,9 @@ module Reviewer
           name: tool_name,
           command_type: command_type,
           command: command_string,
+          files: files,
           state: state,
+          reason: reason,
           success: success,
           exit_status: exit_status,
           duration: duration,
@@ -219,6 +238,7 @@ module Reviewer
           stderr: stderr,
           skipped: skipped,
           missing: missing,
+          install: install,
           detail_summary: detail_summary
         }
       end

@@ -277,10 +277,10 @@ module Reviewer
 
       expected = [
         { tool: :minimum_viable_tool, name: 'Minimum_viable_tool', command_type: :review,
-          command: nil, state: :not_run, success: false, exit_status: nil, duration: nil,
-          stdout: nil, stderr: nil },
+          command: nil, state: :not_run, reason: :earlier_failure, success: false, exit_status: nil,
+          duration: nil, stdout: nil, stderr: nil },
         { tool: :list, name: 'List', command_type: :review, command: nil, state: :not_run,
-          success: false, exit_status: nil, duration: nil, stdout: nil, stderr: nil }
+          reason: :earlier_failure, success: false, exit_status: nil, duration: nil, stdout: nil, stderr: nil }
       ]
 
       expected_states = [%i[failing_command failed], %i[minimum_viable_tool not_run], %i[list not_run]]

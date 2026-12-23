@@ -66,6 +66,11 @@ module Reviewer
       @raw_string ||= String.new(type, tool_settings: tool.settings, files: target_files).to_s # rubocop:disable Lint/RedundantTypeConversion
     end
 
+    # The files this command passes to the tool
+    #
+    # @return [Array<String>] the paths in the command string, none for a tool that can't accept them
+    def files = tool.supports_files? ? target_files : []
+
     # Gets the list of files to target for this command, resolved by the tool
     #
     # @return [Array<String>] the list of files from arguments, resolved by tool
@@ -76,10 +81,15 @@ module Reviewer
     # Determines if this command should be skipped for the requested file scope
     #
     # @return [Boolean] true if the tool cannot accept an explicit file scope or no files match it
-    def skip?
-      return true if explicit_files.any? && !tool.supports_files?
+    def skip? = !skip_reason.nil?
 
-      tool.skip_files?(requested_files)
+    # Explains why this command should be skipped for the requested file scope
+    #
+    # @return [Symbol, nil] :does_not_accept_files, :no_matching_files, or nil if it should run
+    def skip_reason
+      return :does_not_accept_files if explicit_files.any? && !tool.supports_files?
+
+      :no_matching_files if tool.skip_files?(requested_files)
     end
 
     # Returns a summary hash for run display, or nil if this command should be skipped
@@ -88,7 +98,7 @@ module Reviewer
     def run_summary
       return nil if skip?
 
-      { name: tool.name, files: target_files }
+      { name: tool.name, files: files }
     end
 
     private

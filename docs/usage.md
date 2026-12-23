@@ -144,6 +144,10 @@ This compact example shows the difference between tool and aggregate success:
 {
   "schema_version": 1,
   "success": true,
+  "request": {
+    "selectors": ["rubocop"],
+    "files": ["README.md"]
+  },
   "summary": {
     "total": 1,
     "passed": 0,
@@ -160,6 +164,7 @@ This compact example shows the difference between tool and aggregate success:
       "command_type": "review",
       "command": null,
       "state": "skipped",
+      "reason": "no_matching_files",
       "success": false,
       "exit_status": null,
       "duration": null,
@@ -176,9 +181,22 @@ Every summary contains `total`, all five state counts, and `duration`; the state
 
 | Envelope | Required top-level fields | Absent fields |
 |---|---|---|
-| Nonempty report | `schema_version`, `success`, `summary`, `tools` | `state`, `message`, `error` |
-| Empty report | `schema_version`, `state: "empty"`, `success: true`, `message`, zero summary, `tools: []` | `error` |
-| Usage error | `schema_version`, `state: "error"`, `error`, zero summary, `tools: []` | `success`, `message` |
+| Nonempty report | `schema_version`, `success`, `request`, `summary`, `tools` | `state`, `message`, `error` |
+| Empty report | `schema_version`, `state: "empty"`, `success: true`, `message`, zero summary, `tools: []` | `request`, `error` |
+| Usage error | `schema_version`, `state: "error"`, `error`, zero summary, `tools: []` | `success`, `request`, `message` |
+
+`request` holds what was asked for: `selectors` lists the tools, tags, and keywords by name, and
+`files` lists every requested path, including those a keyword such as `staged` selected.
+
+A tool also includes these fields when they apply:
+
+| Field | Meaning |
+|---|---|
+| `reason` | Why the tool didn't run: `no_matching_files`, `does_not_accept_files`, `command_not_found`, or `earlier_failure` |
+| `files` | The paths its command was given, after mapping and filtering. Absent when it was given none |
+| `install` | How to install a missing tool: its `install` command, or its `install` link |
+
+Minor releases may add fields, so ignore any you don't recognize.
 
 Usage errors identify the problem in `error.code`:
 
