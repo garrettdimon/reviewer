@@ -8,6 +8,8 @@ require 'tmpdir'
 module CLIProject
   EXE_DIRECTORY = File.expand_path('../../exe', __dir__)
 
+  GIT_ENVIRONMENT = { 'GIT_CONFIG_GLOBAL' => File::NULL, 'GIT_CONFIG_NOSYSTEM' => '1' }.freeze
+
   CLIRun = Struct.new(:stdout, :stderr, :exit_status) do
     def json = JSON.parse(stdout)
     def last_line = stdout.lines.last.to_s.chomp
@@ -33,11 +35,19 @@ module CLIProject
     File.chmod(0o755, target) if path.start_with?('bin/')
   end
 
+  # Yields a project that's a new Git repository, without the developer's own Git settings
+  def with_repository(config, files: {})
+    with_project(config, files: files) do |directory|
+      system(GIT_ENVIRONMENT, 'git', 'init', '--quiet', directory, exception: true)
+      yield directory
+    end
+  end
+
   def rvw(directory, *, **) = run_executable('rvw', directory, *, **)
   def fmt(directory, *, **) = run_executable('fmt', directory, *, **)
 
   def run_executable(name, directory, *arguments, env: {})
-    command = [env, RbConfig.ruby, File.join(EXE_DIRECTORY, name), *arguments]
+    command = [GIT_ENVIRONMENT.merge(env), RbConfig.ruby, File.join(EXE_DIRECTORY, name), *arguments]
     stdout, stderr, status = Open3.capture3(*command, chdir: directory, stdin_data: '')
     CLIRun.new(stdout.dup.force_encoding(Encoding::UTF_8), stderr, status.exitstatus)
   end

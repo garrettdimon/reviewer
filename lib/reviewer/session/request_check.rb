@@ -22,13 +22,20 @@ module Reviewer
         return usage_error('missing_tags', Session::Formatter::MISSING_TAGS_MESSAGE) if arguments.invalid_tags_option?
         return unrecognized_selectors_error if unrecognized_selectors.any?
 
-        missing = arguments.files.missing_base
-        usage_error('missing_base', missing.problem, missing.fix) if missing
+        unlisted_files_error(arguments.files)
       end
 
       private
 
       def usage_error(code, problem, fix = nil) = UsageError.new(code: code, problem: problem, fix: fix)
+
+      def unlisted_files_error(files)
+        missing = files.missing_base
+        return usage_error('missing_base', missing.problem, missing.fix) if missing
+
+        failure = files.git_error
+        usage_error('git_error', failure.problem, failure.fix) if failure
+      end
 
       # A name Reviewer does not recognize stops the run. Resolving it to the full
       # batch means reporting success for checks the caller never asked for, and

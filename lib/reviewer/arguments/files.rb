@@ -3,6 +3,7 @@
 require 'open3'
 
 require_relative 'files/branched_files'
+require_relative 'files/git_error'
 
 module Reviewer
   class Arguments
@@ -19,8 +20,7 @@ module Reviewer
       # @param keywords [Array<String>] reserved keywords that can potentially
       #   be translated to a list of files (e.g. 'staged', 'modified')
       # @param output [Output] the console output handler
-      # @param on_git_error [Proc, nil] callback invoked with the error message
-      #   when a git command fails (nil silently swallows the error)
+      # @param on_git_error [Proc, nil] also called with the message when Git can't list the files
       #
       # @example Using the `-f` flag: `rvw -f ./file.rb`
       #   reviewer = Reviewer::Arguments::Files.new(provided: ['./file.rb'], keywords: [])
@@ -35,6 +35,7 @@ module Reviewer
         @keywords = Array(keywords)
         @output = output
         @on_git_error = on_git_error
+        @git_error = nil
       end
 
       # Provides the full list of file/path values derived from the command-line arguments
@@ -65,6 +66,15 @@ module Reviewer
       #   were or `branched` wasn't requested
       def missing_base
         branched_files.missing if keywords.include?('branched')
+      end
+
+      # The first Git failure while listing files. Part of what was asked for is unknown, so the
+      # caller reports this instead of reviewing whatever was left.
+      #
+      # @return [GitError, nil] why Git couldn't list the files, or nil when it did
+      def git_error
+        file_list
+        @git_error
       end
 
       private
@@ -121,16 +131,19 @@ module Reviewer
       # other command output so the paths match the real files regardless of locale.
       # @param options [Array<String>] the git command options
       #
-      # @return [Array<String>] the output lines from the command
+      # @return [Array<String>] the output lines from the command, or none when it failed
       def git_files(options)
-        command = (%w[git -c core.quotePath=false --no-pager] + options).join(' ')
-        stdout, stderr, status = Open3.capture3(command)
-
+        stdout, stderr, status = Open3.capture3('git', '-c', 'core.quotePath=false', '--no-pager', *options)
         return Shell::Result.decode(stdout).split("\n").reject(&:empty?) if status.success?
 
-        raise SystemCallError.new("Git Error: #{stderr} (#{command})", status.exitstatus.to_i)
+        record_git_error(GitError.from(stderr))
       rescue SystemCallError => e
-        @on_git_error&.call(e.message)
+        record_git_error(GitError.not_started(e))
+      end
+
+      def record_git_error(error)
+        @on_git_error&.call(error.to_a.join(': '))
+        @git_error ||= error
         []
       end
     end

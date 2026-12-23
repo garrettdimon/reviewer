@@ -70,6 +70,9 @@ can't, it stops with a usage error rather than reviewing nothing:
 - In a shallow clone, such as a default CI checkout, fetch the default branch with its history
   (for example, `fetch-depth: 0`).
 
+If Git can't list the files for any selector, such as outside a repository, the run stops with a usage
+error before any command runs, even when `-f` names other files.
+
 `failed` selects tools whose last executed review failed and, when available, reuses each tool's
 stored failed file paths. File-aware tools retry those paths; tools without file support retry their
 full command. A tool remains selected until an executed review records a pass. Skipped, missing,
@@ -185,6 +188,7 @@ Usage errors identify the problem in `error.code`:
 | `missing_files` | An empty or missing `-f`/`--files` value |
 | `missing_tags` | An empty or missing `-t`/`--tags` value |
 | `missing_base` | `branched` can't compare against `origin/HEAD` |
+| `git_error` | Git can't list the files for `staged`, `unstaged`, `modified`, or `untracked` |
 | `invalid_option` | An option Reviewer doesn't have |
 | `missing_configuration` | No `.reviewer.yml` in the current directory |
 | `invalid_configuration` | A `.reviewer.yml` that can't be read, a tool without a `review` command, or a setting of the wrong kind, such as `files` that isn't a mapping |

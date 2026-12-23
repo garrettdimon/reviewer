@@ -15,6 +15,8 @@ Some runs that used to pass will now fail. The problem was already there, but Re
   missing file used to exit 0. So could an invalid one, such as when a tool's `review` command was blank
   or the mistake was in a tool that didn't run.
 - **`-t` is given without a tag:** Reviewer now exits 2. It used to select every tool.
+- **Git can't list your files:** `staged`, `unstaged`, `modified` and `untracked` now exit 2 before any
+  tool runs. Reviewer used to continue with whatever files were left, or review nothing and exit 0.
 
 ### Fixed
 
@@ -23,6 +25,8 @@ Some runs that used to pass will now fail. The problem was already there, but Re
 - A tool that fails without printing anything stays failed, and is no longer run a second time.
 - A tool is reported as not installed only when its command exits 127. Tools that ran and failed could
   be reported that way if their errors included "can't find executable".
+- When Git can't list the files, the run stops before any tool starts, and shows Git's own advice when
+  Git doesn't trust the repository.
 
 **Crashes**
 

@@ -74,8 +74,8 @@ module Reviewer
 
         commands.each do |keyword, expected_command|
           command = nil
-          git = lambda do |value|
-            command = value
+          git = lambda do |*words|
+            command = words.join(' ')
             ["deleted.rb\nkept.rb\n", '', MockStatus.new(true, 0)]
           end
 
@@ -222,33 +222,47 @@ module Reviewer
         end
       end
 
-      def test_git_error_calls_callback_and_returns_empty
-        errors = []
-        files = Files.new(provided: [], keywords: %w[staged], on_git_error: ->(msg) { errors << msg })
+      def test_records_the_first_git_error
+        failed, passed = [128, 0].map { |status| MockProcessStatus.new(exitstatus: status) }
+        runs = [['', "fatal: first\nmore detail\n", failed], ["a.rb\n", '', passed], ['', 'fatal: last', failed]]
+        files = Files.new(keywords: %w[staged unstaged untracked])
 
-        stub_git_failure('fatal: not a git repository', 128) do
-          assert_empty files.to_a
-          assert_equal 1, errors.size
-          assert_match(/not a git repository/i, errors.first)
+        Open3.stub(:capture3, ->(*) { runs.shift }) do
+          assert_equal "fatal: first\nmore detail", files.git_error.fix
         end
       end
 
-      def test_git_error_continues_with_provided_files
-        errors = []
-        files = Files.new(provided: ['app/models/user.rb'], keywords: %w[staged], on_git_error: ->(msg) { errors << msg })
-
-        stub_git_failure('git error', 1) do
-          assert_equal ['app/models/user.rb'], files.to_a
-          assert_equal 1, errors.size
+      def test_recognizes_a_directory_outside_any_repository
+        stub_git_failure('warning: Not a git repository. Use --no-index', 129) do
+          assert_equal 'Not a git repository', Files.new(keywords: %w[unstaged]).git_error.problem
         end
       end
 
-      def test_git_error_without_callback_returns_empty_silently
-        files = Files.new(provided: [], keywords: %w[staged])
+      def test_asks_git_for_the_reason_when_it_prints_its_usage_in_any_language
+        replies = [['', 'Verwendung: git diff --no-index', MockStatus.new(false, 129)], ['', 'fatal: dubious ownership', nil]]
 
-        stub_git_failure('fatal: not a git repository', 128) do
-          assert_empty files.to_a
+        Open3.stub(:capture3, ->(*) { replies.shift }) do
+          assert_equal 'fatal: dubious ownership', Files.new(keywords: %w[unstaged]).git_error.fix
         end
+      end
+
+      def test_explains_that_git_is_not_installed
+        Open3.stub(:capture3, ->(*) { raise Errno::ENOENT, 'git' }) do
+          assert_match(/Git isn't installed/, Files.new(keywords: %w[staged]).git_error.problem)
+          assert_match(/Git isn't installed/, Files.new(keywords: %w[branched]).missing_base.fix)
+        end
+      end
+
+      def test_still_calls_back_with_a_git_error
+        messages = []
+        Dir.mktmpdir { |directory| Dir.chdir(directory) { Files.new(keywords: %w[staged], on_git_error: messages.method(:<<)).to_a } }
+
+        assert_match(/^Not a git repository: /, messages.join)
+      end
+
+      def test_has_no_git_error_when_git_lists_the_files
+        stub_git_success("a.rb\n") { assert_nil Files.new(keywords: %w[staged]).git_error }
+        assert_nil Files.new(provided: %w[a.rb]).git_error
       end
 
       MockStatus = Struct.new(:success?, :exitstatus)

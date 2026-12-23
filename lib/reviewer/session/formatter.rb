@@ -50,21 +50,6 @@ module Reviewer
         output.newline
       end
 
-      # Displays a git-related error with context-appropriate messaging
-      # @param message [String] the error message from the git command
-      #
-      # @return [void]
-      def git_error(message)
-        if message.include?('not a git repository')
-          printer.puts(:warning, 'Not a git repository')
-          printer.puts(:muted, 'Git keywords (staged, modified, etc.) require a git repository')
-        else
-          printer.puts(:warning, 'Git command failed')
-          printer.puts(:muted, message)
-          printer.puts(:muted, 'Continuing without file filtering')
-        end
-      end
-
       # Displays a message when file-scoping keywords resolved to no files
       # @param keywords [Array<String>] the file keywords that were requested (e.g. ['staged'])
       #
