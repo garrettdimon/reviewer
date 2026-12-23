@@ -4,13 +4,15 @@ module Reviewer
   class Session
     # Settles whether a request can be honored before any command runs, including `prepare`.
     class RequestCheck
-      attr_reader :arguments
-      private :arguments
+      attr_reader :command_type, :arguments
+      private :command_type, :arguments
 
+      # @param command_type [Symbol] the requested command (:review or :format)
       # @param arguments [Arguments] the parsed command-line arguments
       #
       # @return [RequestCheck]
-      def initialize(arguments)
+      def initialize(command_type, arguments:)
+        @command_type = command_type
         @arguments = arguments
       end
 
@@ -50,8 +52,28 @@ module Reviewer
       end
 
       def unrecognized_selector_hint
+        return "Pass files with -f: #{command_with_files}" if only_file_paths?
+
         Session::Formatter::BRANCHED_HINT if arguments.files.keywords.include?('branched')
       end
+
+      def only_file_paths?
+        unrecognized_tags.empty? && unrecognized_selectors.all? { |name| File.file?(name) && !name.include?(',') }
+      end
+
+      # The same selection with the paths moved to `-f`. Output options are left for the caller to add back.
+      def command_with_files
+        program = command_type == :format ? 'fmt' : 'rvw'
+        files = arguments.files.provided + unrecognized_selectors
+
+        [program, *recognized_selectors, option('-t', arguments.tags.raw), option('-f', files)].compact.join(' ')
+      end
+
+      def recognized_selectors
+        (arguments.keywords.provided - unrecognized_selectors).map { |name| Shellwords.escape(name) }
+      end
+
+      def option(flag, values) = ("#{flag} #{Shellwords.escape(values.join(','))}" if values.any?)
 
       # Positional selectors and `-t` values are the same request spelled two ways,
       # so an unknown name has to fail the same either way. Keywords already track

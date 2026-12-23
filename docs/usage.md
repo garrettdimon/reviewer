@@ -325,7 +325,10 @@ rvw --json
 - Run `rvw --capabilities` once to learn the tool names, tags, and keywords.
 - Read the exit status directly rather than through `tail` or `grep`.
 - With `--json`, check each tool's `state`. A run can succeed while a tool was skipped or missing.
-- Pass paths with `-f`. A bare path is treated as a tool name.
+- Pass paths with `-f`. A bare path is treated as a tool name. When the file exists, the error usually
+  shows the command to use.
+- Check `accepts_files` in `--capabilities` before limiting a tool to files. A tool without it is
+  skipped.
 
 ### Require specific checks
 

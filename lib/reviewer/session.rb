@@ -47,7 +47,7 @@ module Reviewer
     def output = context.output
 
     def run_tools(command_type)
-      error = RequestCheck.new(arguments).error
+      error = RequestCheck.new(command_type, arguments: arguments).error
       return reject(error) if error
 
       ending = EarlyEnding.new(command_type, context: context, tools: tools)

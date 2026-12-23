@@ -32,6 +32,9 @@ Also check anything that reads Reviewer's output:
 - **More detail in review JSON:** each tool gets a `reason` when it didn't run, the `files` its command
   was given, and how to `install` it when it's missing. The report's `request` has the selectors and
   files that were asked for.
+- **Help with file paths:** when an existing file is given without `-f`, the error shows the command that
+  was meant, in text and in the JSON error's `hint`. `--capabilities` says which tools accept files,
+  with `accepts_files`.
 - **A guide for CI and coding agents:** how to keep Reviewer's exit status, what a passing run doesn't
   prove, and a script that fails unless specific checks passed.
 
