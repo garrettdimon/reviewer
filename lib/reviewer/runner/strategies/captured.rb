@@ -38,9 +38,6 @@ module Reviewer
 
           # Erase the prep progress bar — the run step will show its own
           stream.print(ERASE_LINE) if style_enabled? && runner.streaming?
-
-          # Running the prepare command, so make sure the timestamp is updated
-          runner.update_last_prepared_at
         end
 
         # The run command strategy when running a command and capturing the results
@@ -54,8 +51,8 @@ module Reviewer
           # Skip output for non-streaming modes - results are formatted at the end
           return unless runner.streaming?
 
-          # Missing tools are handled by the Runner (shows "Skipped (not installed)")
-          return if runner.shell.result.executable_not_found?
+          # The Runner explains a tool that never started
+          return if never_started?(runner.shell.result)
 
           # If it's successful, show that it was a success and how long it took to run, otherwise,
           # it wasn't successful and we got some explaining to do...
@@ -63,6 +60,8 @@ module Reviewer
         end
 
         private
+
+        def never_started?(result) = result.status.nil? || result.executable_not_found?
 
         # Displays the progress of the current command since the output is captured/suppressed.
         #   Helps people know that the sub-command is running within expectations.
@@ -176,8 +175,7 @@ module Reviewer
           # Show the exit status and failed command
           runner.formatter.failure("Exit Status #{runner.exit_status}", command: runner.command)
 
-          # If it can't be rerun, then don't try
-          usable_output_captured? ? show_captured_output : rerun_via_passthrough
+          usable_output_captured? ? show_captured_output : show_missing_output_guidance
         end
 
         # If the command sent output to stdout/stderr as most will, simply display what was captured
@@ -214,17 +212,14 @@ module Reviewer
           runner.formatter.guidance('Runtime Errors:', scrubbed_stderr)
         end
 
-        # If for some reason, the command didn't send anything to stdout/stderr, the only option to
-        # show results is to rerun it via the passthrough strategy
+        # A failure with nothing to show keeps its result. Running the command again could replace
+        # that result with a different one or repeat its side effects.
         #
         # @return [void]
-        def rerun_via_passthrough
+        def show_missing_output_guidance
           return unless runner.rerunnable?
 
-          runner.strategy = Strategies::Passthrough
-
-          runner.output.divider
-          runner.run
+          runner.formatter.guidance('No Output:', 'Add `--raw` to see anything it only prints to a terminal.')
         end
       end
     end

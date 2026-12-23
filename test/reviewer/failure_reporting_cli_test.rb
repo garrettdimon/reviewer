@@ -1,0 +1,119 @@
+# frozen_string_literal: true
+
+require 'test_helper'
+require 'support/cli_project'
+
+module Reviewer
+  class FailureReportingCLITest < Minitest::Test
+    include CLIProject
+
+    FAILS_ONCE = "#!/bin/sh\necho run >> runs.log\n[ $(wc -l < runs.log) -gt 1 ]\n"
+    KILLED = "#!/bin/sh\nkill -TERM $$\n"
+    EVERY_MODE = [[], %w[--raw], %w[--json], %w[--format summary]].freeze
+
+    def test_a_silent_failure_is_not_run_again
+      EVERY_MODE.each do |mode|
+        with_project(config('bin/flaky'), files: { 'bin/flaky' => FAILS_ONCE }) do |directory|
+          result = rvw(directory, *mode)
+
+          assert_equal 1, result.exit_status, "Expected `rvw #{mode.join(' ')}` to fail"
+          assert_equal 1, File.readlines(File.join(directory, 'runs.log')).size
+        end
+      end
+    end
+
+    def test_a_silent_failure_says_how_to_see_terminal_output
+      with_project(config('"false"')) do |directory|
+        assert_match(/no output.*--raw/im, rvw(directory).stdout)
+      end
+    end
+
+    # RubyGems prints this for a gem outside the bundle, but so can a script that ran other checks,
+    # or a check that quotes it
+    def test_error_wording_does_not_decide_whether_a_tool_is_missing
+      message = "can't find executable reek for gem reek"
+      { '>&2; exit 1' => 1, '; exit 1' => 1, ">&2; echo '3 failed' >&2; exit 2" => 1, '>&2; exit 0' => 0 }.each do |ending, status|
+        with_project(config('bin/tool'), files: { 'bin/tool' => "#!/bin/sh\necho \"#{message}\" #{ending}\n" }) do |directory|
+          run = rvw(directory, '--json')
+
+          assert_equal [status, %w[passed failed][status]], [run.exit_status, run.json.dig('tools', 0, 'state')], ending
+        end
+      end
+    end
+
+    def test_a_tool_killed_by_a_signal_fails
+      EVERY_MODE.each do |mode|
+        with_project(config('bin/killed'), files: { 'bin/killed' => KILLED }) do |directory|
+          result = rvw(directory, *mode)
+
+          assert_equal 1, result.exit_status
+          assert_empty result.stderr
+          assert_equal 143, result.json.dig('tools', 0, 'exit_status') if mode == %w[--json]
+        end
+      end
+    end
+
+    def test_a_command_that_cannot_be_started_is_a_failure
+      { './tool' => /Permission denied/, './tool/x' => /Not a directory/ }.each do |command, reason|
+        with_project(config(command), files: { 'tool' => "#!/bin/sh\n" }) do |directory|
+          tool = rvw(directory, '--json').json['tools'].first
+
+          assert_equal ['failed', 126], tool.values_at('state', 'exit_status')
+          assert_match(reason, tool['stderr'])
+          assert_equal 1, rvw(directory).stdout.scan(reason).size
+        end
+      end
+    end
+
+    def test_an_accepted_exit_status_never_covers_a_tool_that_did_not_finish
+      ['bin/killed', './tool', 'true && ./tool'].each do |command|
+        config = "first:\n  commands:\n    review: #{command}\n    max_exit_status: 255\n"
+        with_project(config, files: { 'bin/killed' => KILLED, 'tool' => "#!/bin/sh\n" }) do |directory|
+          assert_equal [1, 1], [rvw(directory).exit_status, rvw(directory, '--json').exit_status], command
+        end
+      end
+    end
+
+    def test_preparation_that_cannot_start_fails_the_tool_every_time
+      [['./setup', '--json'], ['./setup'], ['./setup', '--raw'], ['true && ./setup', '--json']].each do |prepare, *mode|
+        config = "first:\n  commands:\n    prepare: #{prepare}\n    review: touch reviewed\n"
+
+        with_project(config, files: { 'setup' => "#!/bin/sh\n" }) do |directory|
+          2.times do
+            run = rvw(directory, *mode)
+
+            assert_equal [1, ''], [run.exit_status, run.stderr], mode.inspect
+            assert_match(/Permission denied/, run.stdout)
+            refute_path_exists File.join(directory, 'reviewed')
+          end
+        end
+      end
+    end
+
+    def test_a_tool_that_never_started_is_still_retried_with_the_same_files
+      config = "first:\n  commands:\n    review: ./tool\n  files:\n    flag: ''\n"
+
+      with_project(config, files: { 'tool' => "#!/bin/sh\necho a.rb:1:2\nexit 1\n", 'a.rb' => '' }) do |directory|
+        [0o755, 0o644].each do |mode|
+          File.chmod(mode, File.join(directory, 'tool'))
+          rvw(directory)
+        end
+
+        assert_equal './tool a.rb', rvw(directory, 'failed', '--json').json.dig('tools', 0, 'command')
+      end
+    end
+
+    private
+
+    def config(command)
+      <<~YAML
+        first:
+          commands:
+            review: #{command}
+        second:
+          commands:
+            review: echo second
+      YAML
+    end
+  end
+end

@@ -1,5 +1,27 @@
 ## [Unreleased]
 
+### Upgrade notes
+
+- Some runs that used to exit 0 now exit 1, because the result they reported wasn't true. A silent
+  failure that passes when run again exits 1.
+- A gem that's on the machine but not in the bundle now fails the run, as it already did when
+  running one tool in the terminal. Add it to the bundle, or set `skip_in_batch: true` for the tool.
+  RubyGems exits 1 for it, so a review whose `max_exit_status` is 1 or more still passes.
+
+### Fixed
+
+- Keep a failed tool failed when it printed nothing. A batch used to run it a second time to show its
+  output, and the second result replaced the first, so a check that failed and then passed exited 0.
+- Report a tool as not installed only when its exit status is 127, as documented. With `--json`,
+  `--format summary` or several tools, one whose errors included "can't find executable" was reported
+  that way too, even if it had run other checks and failed.
+- Report a tool killed by a signal as failed, with the signal's number plus 128 as its exit status,
+  instead of crashing.
+- Report a command that exists but can't be started as failed, with exit status 126, instead of
+  crashing. A `prepare` command that exists but can't be started fails its tool the same way.
+- Fail a review that was killed or couldn't be started even when `max_exit_status` is higher, since the
+  status isn't the tool's own.
+
 ## [1.2.0] - 2026-09-24
 
 ### Added

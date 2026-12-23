@@ -63,7 +63,7 @@ module Reviewer
 
       result = runner.to_result
       @report.add(result)
-      tool.record_run(result)
+      tool.record_run(result, keep_files: runner.result.cannot_execute?)
 
       result
     end

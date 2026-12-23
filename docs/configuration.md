@@ -49,9 +49,9 @@ bundle_audit:
 |---|---|
 | `commands.review` | Required command used by `rvw` |
 | `commands.format` | Command used by `fmt`; tools without one are skipped during formatting |
-| `commands.prepare` | Runs before review or format at most once every six hours; failed attempts are cached too |
+| `commands.prepare` | Runs before review or format at most once every six hours; failed attempts are cached too, but one that exists and can't be started fails the tool and is tried again |
 | `commands.install` | Recovery hint that Reviewer may display; Reviewer does not execute it |
-| `commands.max_exit_status` | Highest review-command status considered successful; defaults to `0` |
+| `commands.max_exit_status` | Highest review-command status considered successful; defaults to `0`. A command that's killed or can't be started always fails |
 
 Commands in `.reviewer.yml` are shell strings owned by the project. Reviewer preserves each saved
 command as configured, then applies only the explicit composition settings below. `commands.install`
