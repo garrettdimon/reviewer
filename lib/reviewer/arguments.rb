@@ -29,6 +29,29 @@ module Reviewer
 
     attr_reader :output
 
+    # Whether the caller expects JSON, even when the options as a whole can't be parsed
+    # @param options [Array<String>] the command-line arguments
+    #
+    # @return [Boolean] true for --json, --format json or --capabilities
+    def self.json_requested?(options)
+      parsed = Slop.parse(Options.normalize(options), suppress_errors: true) { |parser| Options.configure(parser) }
+
+      parsed[:json] || parsed[:capabilities] || parsed[:format] == 'json'
+    end
+
+    # Ruby labels arguments with the locale's encoding. Under `LC_ALL=C` a name like `café.rb` gets
+    # no usable encoding and can't be written as JSON, so it's read as UTF-8 instead. A name that's
+    # valid in the locale, or isn't UTF-8 either, stays as it was given.
+    # @param text [String] a command-line argument
+    #
+    # @return [String] the same bytes, labelled with an encoding they're valid in when there is one
+    def self.readable(text)
+      return text if text.valid_encoding? && text.encoding != Encoding::BINARY
+
+      utf8 = String.new(text, encoding: Encoding::UTF_8)
+      utf8.valid_encoding? ? utf8 : text
+    end
+
     # Parses command-line arguments and makes them available as tags, files, and keywords.
     # @param options [Array<String>] the command-line arguments to parse (defaults to ARGV)
     # @param output [Output] the console output handler for displaying messages
@@ -42,11 +65,11 @@ module Reviewer
     # @return [self]
     def initialize(options = ARGV, output: Output.new)
       @output = output
-      @raw_options = options.to_a.dup
-      @invalid_files_option = false
+      @raw_options = options.to_a.map { |option| self.class.readable(option) }
+      @missing_values = []
       @parser = Slop::Options.new
-      Options.configure(@parser, files_callback: files_validation_callback)
-      @options = @parser.parse(normalized_options)
+      Options.configure(@parser, files_callback: validation_callback(:files), tags_callback: validation_callback(:tags))
+      @options = @parser.parse(Options.normalize(@raw_options))
     end
 
     private
@@ -117,7 +140,17 @@ module Reviewer
     # Whether a files option was supplied without a usable value
     #
     # @return [Boolean] true when any -f/--files occurrence is empty
-    def invalid_files_option? = @invalid_files_option
+    def invalid_files_option? = @missing_values.include?(:files)
+
+    # Whether a tags option was supplied without a tag, which could otherwise select every tool
+    #
+    # @return [Boolean] true when any -t/--tags occurrence is empty
+    def invalid_tags_option? = @missing_values.include?(:tags)
+
+    # Whether any option that needs a value was supplied without one
+    #
+    # @return [Boolean] true when a files or tags option is empty
+    def missing_value? = @missing_values.any?
 
     # The output format for results
     #
@@ -128,7 +161,7 @@ module Reviewer
       value = options[:format].to_sym
       return value if KNOWN_FORMATS.include?(value)
 
-      session_formatter.invalid_format(options[:format], KNOWN_FORMATS) unless invalid_files_option?
+      session_formatter.invalid_format(options[:format], KNOWN_FORMATS) unless missing_value?
       :streaming
     end
 
@@ -142,6 +175,7 @@ module Reviewer
     # @param multiple_tools [Boolean] whether multiple tools are being run
     # @return [Class] the strategy class (Captured or Passthrough)
     def runner_strategy(multiple_tools:)
+      return Runner::Strategies::Captured if format == :json
       return Runner::Strategies::Passthrough if raw?
       return Runner::Strategies::Captured unless streaming?
 
@@ -150,50 +184,14 @@ module Reviewer
 
     private
 
-    def files_validation_callback
-      previous_file_count = 0
-      lambda do |files|
-        current_files = Array(files)
-        file_count = current_files.length
-        new_files = current_files.drop(previous_file_count)
-        @invalid_files_option = true if file_count <= previous_file_count ||
-                                        new_files.all? { |file| file.strip.empty? }
-        previous_file_count = file_count
+    # Slop passes every value so far, so each occurrence is checked by what it added
+    def validation_callback(option)
+      previous_count = 0
+      lambda do |values|
+        added = Array(values).drop(previous_count)
+        @missing_values << option if added.all? { |value| value.strip.empty? }
+        previous_count += added.size
       end
-    end
-
-    def normalized_options
-      parsing_options = true
-      @raw_options.each_with_index.flat_map do |token, index|
-        parsing_options = false if token == '--'
-        missing_value = parsing_options && files_option_awaiting_value?(token) &&
-                        known_option_token?(@raw_options[index + 1])
-        normalized_token = parsing_options ? normalize_compact_files_option(token) : token
-
-        missing_value ? [normalized_token, ''] : [normalized_token]
-      end
-    end
-
-    def normalize_compact_files_option(token)
-      return token unless token.start_with?('-f') && token.length > 2 && !token.start_with?('-f=')
-
-      "-f=#{token.delete_prefix('-f')}"
-    end
-
-    def known_option_token?(token)
-      return false unless token&.start_with?('-') && token != '--'
-
-      Slop.parse([token]) { |opts| Options.configure(opts) }
-      true
-    rescue Slop::UnknownOption
-      false
-    end
-
-    def files_option_awaiting_value?(token)
-      return true if %w[-f --files].include?(token)
-      return false if token.start_with?('-f')
-
-      token.match?(/\A-[^-]+f\z/) && known_option_token?(token)
     end
   end
 end

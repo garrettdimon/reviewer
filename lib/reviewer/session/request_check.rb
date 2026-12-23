@@ -19,6 +19,7 @@ module Reviewer
       # @return [UsageError, nil] what's wrong, or nil when the request can be honored
       def error
         return usage_error('missing_files', Session::Formatter::MISSING_FILES_MESSAGE) if arguments.invalid_files_option?
+        return usage_error('missing_tags', Session::Formatter::MISSING_TAGS_MESSAGE) if arguments.invalid_tags_option?
         return unrecognized_selectors_error if unrecognized_selectors.any?
 
         missing = arguments.files.missing_base

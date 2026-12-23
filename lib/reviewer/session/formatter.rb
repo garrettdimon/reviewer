@@ -10,6 +10,8 @@ module Reviewer
 
       MISSING_FILES_MESSAGE = 'The --files option requires at least one file or path.'
 
+      MISSING_TAGS_MESSAGE = 'The --tags option requires at least one tag.'
+
       BRANCHED_HINT = "'branched' always compares against origin/HEAD and doesn't take a branch name"
 
       attr_reader :output, :printer
