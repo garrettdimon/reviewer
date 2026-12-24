@@ -6,6 +6,17 @@ module Reviewer
   class ShellTest < Minitest::Test
     WARNING_SIGN = "printf '\\342\\232\\240 1 warning\\n'"
 
+    # macOS can lose what a command prints when it ends almost instantly, so this one doesn't
+    GREETING = 'sleep 0.1; echo hello'
+
+    # Waits before taking more output, like a pager
+    class PausedStream < StringIO
+      def print(...)
+        sleep 0.8 if pos.zero?
+        super
+      end
+    end
+
     def setup
       @shell = Shell.new
     end
@@ -61,7 +72,7 @@ module Reviewer
 
     def test_direct_captures_stdout
       capture_subprocess_io do
-        @shell.direct('echo hello')
+        @shell.direct(GREETING)
       end
       assert_includes @shell.result.stdout, 'hello'
     end
@@ -92,8 +103,28 @@ module Reviewer
     def test_direct_writes_to_injected_stream
       stream = StringIO.new
       shell = Shell.new(stream: stream)
-      shell.direct('echo hello')
+      shell.direct(GREETING)
       assert_includes stream.string, 'hello'
+    end
+
+    def test_direct_keeps_the_last_line_when_the_stream_pauses
+      stream = PausedStream.new
+      shell = Shell.new(stream: stream)
+
+      with_script("puts 'first'\n$stdout.flush\nsleep 0.1\nputs 'the error'\nexit 1") { |command| shell.direct(command) }
+
+      assert_includes shell.result.stdout, 'the error'
+      assert_includes stream.string, 'the error'
+      assert_equal 1, shell.exit_status
+    end
+
+    def test_direct_reports_an_error_while_reading
+      reader = StringIO.new
+      reader.define_singleton_method(:each_line) { raise IOError, 'closed stream' }
+
+      PTY.stub(:spawn, [reader, StringIO.new, 0]) do
+        assert_raises(IOError) { Shell.new(stream: StringIO.new).direct('ls') }
+      end
     end
 
     def test_capture_main_decodes_non_ascii_output_as_utf8_under_ascii_locale
@@ -115,6 +146,17 @@ module Reviewer
 
       assert_equal Encoding::UTF_8, shell.result.stdout.encoding
       assert_includes shell.result.stdout, "\u26A0 1 warning"
+    end
+
+    private
+
+    # Yields a command that starts Ruby directly. One that goes through a shell doesn't lose output.
+    def with_script(source)
+      Tempfile.create(['script', '.rb']) do |file|
+        file.write(source)
+        file.close
+        yield "ruby --disable-gems #{file.path}"
+      end
     end
   end
 end

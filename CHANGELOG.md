@@ -46,6 +46,8 @@ Some runs that used to pass will now fail. The problem was already there, but Re
 
 **Missing output**
 
+- On macOS, paging through one tool's long output, as with `rvw tests | less`, no longer cuts off the last
+  lines.
 - `--format summary` shows what a failed tool wrote to standard error.
 - A tool reported as not installed keeps anything its command printed, in text and JSON.
 - Rake's own errors are shown, such as a task that doesn't exist, along with anything printed after them.
