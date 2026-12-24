@@ -75,11 +75,13 @@ module Reviewer
           when 1 then record_missing(when_absent, stderr)
           else record_missing(:git_error, stderr)
           end
+        rescue SystemCallError => e
+          record_missing(:git_error, GitError.not_started(e).to_a.join('. '))
         end
 
         # Only an unexpected error keeps git's message; an absent ref or merge base has a known fix
         def record_missing(reason, stderr)
-          detail = (Shell::Result.decode(stderr).lines.first&.strip if reason == :git_error)
+          detail = (Shell::Result.decode(stderr).strip if reason == :git_error)
           @missing = Missing.new(reason, detail)
           nil
         end
