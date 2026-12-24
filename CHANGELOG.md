@@ -2,26 +2,31 @@
 
 ### Upgrade notes
 
-- Some runs that used to exit 0 now exit 1, because the result they reported wasn't true. A silent
-  failure that passes when run again exits 1.
-- A gem that's on the machine but not in the bundle now fails the run, as it already did when
-  running one tool in the terminal. Add it to the bundle, or set `skip_in_batch: true` for the tool.
-  RubyGems exits 1 for it, so a review whose `max_exit_status` is 1 or more still passes.
+Some runs that used to pass will now fail. The problem was already there, but Reviewer hid it.
+
+- **A tool fails without printing anything:** a text run of several tools now exits 1. Reviewer used to
+  run the tool again and keep the second result. Add `--raw` to see anything it only prints to a
+  terminal.
+- **A gem is installed but isn't in your bundle:** its tool now fails in every kind of run, as it
+  already did when running one tool in the terminal. Add the gem to your bundle, enable its group, or
+  set `skip_in_batch: true` to leave the tool out of plain `rvw` runs. If the tool's `max_exit_status`
+  is 1 or more, it passes, because RubyGems exits 1 for this error.
 
 ### Fixed
 
-- Keep a failed tool failed when it printed nothing. A batch used to run it a second time to show its
-  output, and the second result replaced the first, so a check that failed and then passed exited 0.
-- Report a tool as not installed only when its exit status is 127, as documented. With `--json`,
-  `--format summary` or several tools, one whose errors included "can't find executable" was reported
-  that way too, even if it had run other checks and failed.
-- Report a tool killed by a signal as failed, with the signal's number plus 128 as its exit status,
-  instead of crashing.
-- Report a command that exists but can't be started as failed, with exit status 126, instead of
-  crashing. A `prepare` command that exists but can't be started fails its tool the same way. JSON
-  then gives it as the tool's `command`.
-- Fail a review that was killed or couldn't be started even when `max_exit_status` is higher, since the
-  status isn't the tool's own.
+**Wrong results**
+
+- A tool that fails without printing anything stays failed, and is no longer run a second time.
+- A tool is reported as not installed only when its command exits 127. Tools that ran and failed could
+  be reported that way if their errors included "can't find executable".
+
+**Crashes**
+
+- A tool killed by a signal is reported as failed, with exit status 128 plus the signal's number.
+- A command that exists but can't be started, such as a script that isn't executable, is reported as
+  failed with exit status 126. The same goes for a tool's `prepare` command, which JSON then shows as
+  the tool's `command`.
+- Neither can pass because of a high `max_exit_status`, since the status isn't the tool's own.
 
 ## [1.2.0] - 2026-09-24
 
