@@ -47,13 +47,17 @@ module Reviewer
       # Displays a list of tools whose executables were not found, with install hints
       # @param missing [Array<Runner::Result>] the results for missing tools
       # @param tools [Array<Tool>] the tools that were in the batch
+      # @param show_output [Boolean] whether to include what each command printed
       #
       # @return [void]
-      def missing_tools(missing, tools:)
+      def missing_tools(missing, tools:, show_output: true)
         output.newline
         printer.puts(:warning, "#{missing.size} not installed:")
         tool_lookup = tools.to_h { |tool| [tool.key, tool] }
-        missing.each { |result| print_missing_hint(result.tool_name, tool_lookup[result.tool_key]) }
+        missing.each do |result|
+          print_missing_hint(result.tool_name, tool_lookup[result.tool_key])
+          print_tool_output(result) if show_output
+        end
         output.newline
       end
 

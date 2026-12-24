@@ -53,6 +53,47 @@ module Reviewer
       end
     end
 
+    def test_a_missing_tool_keeps_its_output
+      script = "#!/bin/sh\necho '3 tests failed'\nrvw-absent-tool\n"
+
+      [[], %w[--format summary], %w[first]].each do |mode|
+        with_project(config('bin/tool'), files: { 'bin/tool' => script }) do |directory|
+          output = rvw(directory, *mode).stdout
+
+          assert_equal 1, output.scan('3 tests failed').size, "Expected `rvw #{mode.join(' ')}` to show it once"
+          assert_equal 1, output.scan(/rvw-absent-tool: .*not found/).size
+        end
+      end
+    end
+
+    def test_a_missing_tool_shows_its_error_after_long_output
+      with_project(config('bin/tool'), files: { 'bin/tool' => "#!/bin/sh\nseq 1 20\nrvw-absent-tool\n" }) do |directory|
+        assert_match(/\[10 more lines\]\n.*rvw-absent-tool: .*not found/, rvw(directory).stdout)
+      end
+    end
+
+    def test_a_missing_tool_keeps_its_output_in_json
+      script = "#!/bin/sh\necho '3 tests failed'\nrvw-absent-tool\n"
+
+      with_project(config('bin/tool'), files: { 'bin/tool' => script }) do |directory|
+        tool = rvw(directory, '--json').json['tools'].first
+
+        assert_equal 'missing', tool['state']
+        assert_equal "3 tests failed\n", tool['stdout']
+        assert_match(/rvw-absent-tool: .*not found/, tool['stderr'])
+      end
+    end
+
+    def test_summary_shows_errors_written_to_stderr
+      script = "#!/bin/sh\necho 'on stdout'\necho 'on stderr' >&2\nexit 1\n"
+
+      with_project(config('bin/tool'), files: { 'bin/tool' => script }) do |directory|
+        output = rvw(directory, '--format', 'summary').stdout
+
+        assert_match(/First:\non stdout\non stderr/, output)
+      end
+    end
+
     def test_a_command_that_cannot_be_started_is_a_failure
       { './tool' => /Permission denied/, './tool/x' => /Not a directory/ }.each do |command, reason|
         with_project(config(command), files: { 'tool' => "#!/bin/sh\n" }) do |directory|
@@ -74,6 +115,17 @@ module Reviewer
       end
     end
 
+    def test_text_explains_a_command_without_permission_to_run
+      with_project(config('./tool'), files: { 'tool' => "#!/bin/sh\n" }) do |directory|
+        [%w[], %w[first], %w[--format summary]].each do |arguments|
+          text = rvw(directory, *arguments)
+
+          assert_equal [1, ''], [text.exit_status, text.stderr]
+          assert_match(%r{Permission denied - \./tool}, text.stdout)
+        end
+      end
+    end
+
     def test_preparation_that_cannot_start_fails_the_tool_every_time
       [['./setup', '--json'], ['./setup'], ['./setup', '--raw'], ['true && ./setup', '--json']].each do |prepare, *mode|
         config = "first:\n  commands:\n    prepare: #{prepare}\n    review: touch reviewed\n"
@@ -86,6 +138,17 @@ module Reviewer
             assert_match(/Permission denied/, run.stdout)
             refute_path_exists File.join(directory, 'reviewed')
           end
+        end
+      end
+    end
+
+    def test_summary_keeps_the_reason_rake_aborted
+      reason = "rake aborted!\nNameError: undefined local variable 'oops'"
+      script = "#!/bin/sh\necho 'Loading'\necho \"#{reason}\" >&2\nexit 1\n"
+
+      [%w[--format summary], []].each do |mode|
+        with_project(config('bin/tool'), files: { 'bin/tool' => script }) do |directory|
+          assert_includes rvw(directory, *mode).stdout, 'NameError: undefined local variable'
         end
       end
     end

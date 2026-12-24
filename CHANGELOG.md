@@ -28,6 +28,12 @@ Some runs that used to pass will now fail. The problem was already there, but Re
   the tool's `command`.
 - Neither can pass because of a high `max_exit_status`, since the status isn't the tool's own.
 
+**Missing output**
+
+- `--format summary` shows what a failed tool wrote to standard error.
+- A tool reported as not installed keeps anything its command printed, in text and JSON.
+- Rake's own errors are shown, such as a task that doesn't exist, along with anything printed after them.
+
 ## [1.2.0] - 2026-09-24
 
 ### Added

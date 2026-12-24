@@ -11,17 +11,18 @@ module Reviewer
   class Output
     DEFAULT_CONSOLE_WIDTH = 120
     DIVIDER = '─'
-    RAKE_ABORTED_TEXT = "rake aborted!\n"
+    RAKE_NOISE = /
+      rake\ aborted!\n(?:\z|Command\ failed\ with\ status.*\n?
+      (?:\n|.+:\d+:in\ .*\n?)*(?:Tasks:\ .*\n?)?(?:\(See\ full\ trace.*\n?)?)
+    /x
 
-    # Removes unhelpful rake exit status noise from stderr
-    # @param text [String, nil] the stderr output to clean up
-    # @return [String] the cleaned text with rake noise removed
-    def self.scrub(text)
-      text = text.to_s
-      return '' if text.empty?
-
-      text.include?(RAKE_ABORTED_TEXT) ? text.split(RAKE_ABORTED_TEXT).first : text
-    end
+    # Removes rake's report that a command it ran failed, since that command usually said why on
+    # stdout. Without any stdout the report may be all there is to show, so it's kept, as is any other
+    # reason rake aborted.
+    # @param stderr [String, nil] the errors to clean up
+    # @param stdout [String, nil] what else the tool printed
+    # @return [String] the errors worth showing
+    def self.scrub(stderr, stdout: nil) = stdout.to_s.strip.empty? ? stderr.to_s : stderr.to_s.sub(RAKE_NOISE, '')
 
     attr_reader :printer
 
