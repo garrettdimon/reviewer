@@ -70,13 +70,15 @@ module Reviewer
     end
 
     def test_json_failed_with_nothing_to_run_outputs_json
+      Reviewer.history.set(:list, :last_status, :passed)
       tools = Tools.new(config_file: Reviewer.configuration.file)
       tools.stub(:failed_from_history, []) do
-        arguments = Arguments.new(%w[failed --json])
-        session = build_session(arguments: arguments, tools: tools)
+        session = build_session(arguments: Arguments.new(%w[failed --json]), tools: tools)
 
         assert_json_early_exit(session, message: 'No failures to retry')
       end
+    ensure
+      Reviewer.history.set(:list, :last_status, nil)
     end
 
     def test_json_invalid_files_option_uses_the_error_envelope
