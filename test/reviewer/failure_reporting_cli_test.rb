@@ -90,6 +90,15 @@ module Reviewer
       end
     end
 
+    def test_preparation_that_cannot_start_is_the_command_reported
+      config = "first:\n  commands:\n    prepare: ./setup\n    review: echo $SEED\n"
+
+      with_project(config, files: { 'setup' => "#!/bin/sh\n" }) do |directory|
+        assert_equal './setup', rvw(directory, '--json').json.dig('tools', 0, 'command')
+        refute_match(/last_seed/, File.read(File.join(directory, '.reviewer_history.yml')))
+      end
+    end
+
     def test_a_tool_that_never_started_is_still_retried_with_the_same_files
       config = "first:\n  commands:\n    review: ./tool\n  files:\n    flag: ''\n"
 

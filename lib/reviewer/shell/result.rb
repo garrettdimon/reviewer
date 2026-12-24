@@ -73,7 +73,7 @@ module Reviewer
 
       # Determines if running the command again by hand could show anything more
       #
-      # @return [Boolean] true if the exit status code is greater than or equal to 126
+      # @return [Boolean] true if the exit status code is less than 126
       def rerunnable? = exit_status < EXIT_STATUS_CODES[:cannot_execute]
 
       # Determines whether a command exists but can't be executed, whether the system or a shell said so
