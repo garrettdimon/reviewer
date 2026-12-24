@@ -2,7 +2,8 @@
 
 module Reviewer
   class Report
-    # Formats a Report for summary output to the console
+    # Formats the tools that ran for `--format summary`: one line each, then what any failure printed.
+    # `Report::Closing` follows with everything that didn't run and the result.
     class Formatter
       include Output::Formatting
 
@@ -16,99 +17,36 @@ module Reviewer
       def initialize(report, output: Output.new)
         @report = report
         @output = output
-        @name_width = 0
       end
 
-      # Prints the formatted report to the console
+      # Prints the tools that ran, then the details of any failure
       #
       # @return [void]
       def print
-        if report.results.empty?
-          output.printer.puts(:muted, 'No tools to run')
-          return
-        end
+        executed = report.results.select(&:executed?)
+        name_width = executed.map { |result| result.tool_name.length }.max
 
-        print_tool_lines
-        output.newline
-        print_summary
+        executed.each { |result| print_tool_line(result, name_width) }
+        executed.select(&:failed?).each { |result| print_failure(result) }
       end
 
       private
 
-      def print_tool_lines
-        @name_width = max_name_width
-        report.results.each { |result| print_tool_line(result) }
-      end
+      def print_tool_line(result, name_width)
+        printer = output.printer
+        success = result.success?
+        detail = result.detail_summary
 
-      def print_tool_line(result)
-        if result.missing?
-          print_unrun_tool(result, style: :warning, reason: 'not installed')
-        elsif result.skipped?
-          print_unrun_tool(result, style: :muted, reason: 'no matching files')
-        elsif result.not_run?
-          print_unrun_tool(result, style: :muted, reason: 'stopped after failure')
-        else
-          print_executed_tool(result)
-        end
-
+        printer.print(status_style(success), "#{status_mark(success)} #{result.tool_name.ljust(name_width)}")
+        printer.print(:muted, "    #{format_duration(result.duration).rjust(6)}")
+        printer.print(:muted, "   #{detail}") if detail
         output.newline
       end
 
-      # A tool that was selected but did not run is neither a pass nor a failure, so it gets no
-      # status mark or timing. The reason explains whether the tool was skipped, missing, or stopped.
-      def print_unrun_tool(result, style:, reason:)
-        output.printer.print(style, "- #{result.tool_name.ljust(@name_width)}")
-        output.printer.print(:muted, "    #{reason}")
-      end
-
-      def print_executed_tool(result)
-        style = status_style(result.success?)
-        mark = status_mark(result.success?)
-        output.printer.print(style, "#{mark} #{result.tool_name.ljust(@name_width)}")
-        output.printer.print(:muted, "    #{format_duration(result.duration).rjust(6)}")
-        print_details(result)
-      end
-
-      def max_name_width
-        report.results.map { |result| result.tool_name.length }.max || 0
-      end
-
-      def print_details(result)
-        detail = result.detail_summary
-        return unless detail
-
-        output.printer.print(:muted, "   #{detail}")
-      end
-
-      def print_summary
-        print_failure_summary unless report.success?
-        print_result_summary
-      end
-
-      # "All passed" is reserved for reports containing only passed results. Other reports list
-      # every nonzero state count so the totals account for every selected runnable tool.
-      def print_result_summary
-        printer = output.printer
-        printer.print(report.success? ? :success : :failure, result_summary_label)
-        printer.puts(:muted, " (#{format_duration(report.duration)})")
-      end
-
-      def result_summary_label
-        return 'All passed' if report.results.all?(&:passed?)
-
-        report.summary.except(:total, :duration).filter_map do |state, count|
-          "#{count} #{state}" unless count.zero?
-        end.join(', ')
-      end
-
-      def print_failure_summary
-        failed_results = report.results.select(&:failed?)
-
-        failed_results.each do |result|
-          output.newline
-          output.printer.puts(:failure, "#{result.tool_name}:")
-          print_tool_output(result)
-        end
+      def print_failure(result)
+        output.newline
+        output.printer.puts(:failure, "#{result.tool_name}:")
+        print_tool_output(result)
       end
     end
   end

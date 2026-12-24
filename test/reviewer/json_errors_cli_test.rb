@@ -113,8 +113,8 @@ module Reviewer
          %w[--bogus --format json], %w[--bogus -c]].each do |arguments|
           assert_error_report 'invalid_option', rvw(directory, *arguments), arguments.join(' ')
         end
-        assert_match(/unknown option.*Run `rvw --help`/m, rvw(directory, '--bogus').stdout)
-        assert_match(/unknown option.*Run `rvw --help`/m, rvw(directory, '--bogus', '--', '--json').stdout)
+        assert_match(/Run `rvw --help`.*unknown option/m, rvw(directory, '--bogus').stdout)
+        assert_match(/Run `rvw --help`.*unknown option/m, rvw(directory, '--bogus', '--', '--json').stdout)
       end
     end
 

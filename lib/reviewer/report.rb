@@ -1,12 +1,15 @@
 # frozen_string_literal: true
 
 require 'json'
+require_relative 'report/closing'
 require_relative 'report/formatter'
 
 module Reviewer
   # Collects results from multiple tool runs and provides serialization
   class Report
     SCHEMA_VERSION = 1
+
+    NO_TOOLS_RAN = 'No tools ran'
 
     # Builds the zero-valued summary shared by empty and error envelopes.
     # @return [Hash] all result-state counts and duration set to zero
@@ -25,7 +28,7 @@ module Reviewer
     # Builds an empty report envelope with a context-specific message.
     # @param message [String] why no tool results are present
     # @return [Hash] a schema-versioned empty envelope
-    def self.empty(message: 'No tools ran')
+    def self.empty(message: NO_TOOLS_RAN)
       {
         schema_version: SCHEMA_VERSION,
         state: 'empty',
@@ -74,12 +77,15 @@ module Reviewer
       @duration = seconds
     end
 
-    # Whether all executed tools in the report succeeded
+    # The results that failed the run. The verdict, exit code and last line of text all come from these.
     #
-    # @return [Boolean] true if all executed results are successful
-    def success?
-      executed_results.all?(&:success?)
-    end
+    # @return [Array<Runner::Result>] none when the run passed
+    def blocking_results = results.select(&:failed?)
+
+    # Whether every tool that ran passed
+    #
+    # @return [Boolean] true if nothing failed the run
+    def success? = blocking_results.empty?
 
     # The process exit code, derived from the verdict rather than from whatever a
     # tool returned. Forwarding a tool's status meant a tool passing under its
@@ -130,7 +136,7 @@ module Reviewer
     # @param empty_message [String] message used when no results are present
     # @param request [Hash, nil] the selectors and files the caller asked for, omitted when nil
     # @return [Hash] structured hash with summary and tool results
-    def to_h(empty_message: 'No tools ran', request: nil)
+    def to_h(empty_message: NO_TOOLS_RAN, request: nil)
       return self.class.empty(message: empty_message) if results.empty?
 
       {
@@ -147,15 +153,6 @@ module Reviewer
     # @return [String] JSON representation of the report
     def to_json(*_args)
       JSON.pretty_generate(to_h)
-    end
-
-    private
-
-    # Results for tools that actually executed (passed or failed)
-    #
-    # @return [Array<Runner::Result>] executed results only
-    def executed_results
-      results.select(&:executed?)
     end
   end
 end

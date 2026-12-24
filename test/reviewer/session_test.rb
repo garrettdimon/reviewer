@@ -90,7 +90,7 @@ module Reviewer
         session = build_session(arguments: Arguments.new(%w[--format summary]), tools: tools_collection)
         out, _err = capture_subprocess_io { session.review }
         assert_match(/✓/, out)
-        assert_match(/All passed/i, out)
+        assert_match(/^✓ 1 passed/, out)
       end
     end
 
@@ -247,7 +247,7 @@ module Reviewer
       tools_collection.stub(:current, [build_tool(:missing_command)]) do
         session = build_session(tools: tools_collection)
         out, _err = capture_subprocess_io { session.review }
-        refute_match(/all passed/i, out)
+        refute_match(/✓/, out)
       end
     end
 
@@ -259,9 +259,7 @@ module Reviewer
         session = build_session(tools: tools_collection)
         out, _err = capture_subprocess_io { session.review }
 
-        counts = ['- Minimum_viable_tool', '- List'].map { |line| out.scan("#{line}    stopped after failure").size }
-        assert_equal [1, 1], counts
-        refute_match(/stopped after failure.*\d+\.\d+s/, out)
+        assert_match(/^Not run, an earlier tool failed: Minimum_viable_tool, List$/, out)
       end
     end
   end

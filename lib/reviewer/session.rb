@@ -82,8 +82,8 @@ module Reviewer
 
       strategy = runner_strategy(current_tools)
       report = Batch.new(command_type, current_tools, strategy: strategy, context: context).run
-      display_text_report(report)
-      show_missing_tools(report, current_tools, strategy)
+      Report::Formatter.new(report, output: output).print if arguments.format == :summary
+      show_closing(report, strategy)
 
       report.exit_code
     end
@@ -92,19 +92,10 @@ module Reviewer
       arguments.format == :json
     end
 
-    def display_text_report(report)
-      return Report::Formatter.new(report, output: output).print if arguments.format == :summary
-      return batch_formatter.not_run_tools(report.results.select(&:not_run?)) unless report.success?
-
-      batch_formatter.summary(report.results.count(&:executed?), report.duration)
-    end
-
-    def show_missing_tools(report, current_tools, strategy)
-      return unless report.missing?
-
-      # Passthrough already showed everything the command printed
+    # Passthrough already showed everything a missing tool's command printed
+    def show_closing(report, strategy)
       show_output = strategy != Runner::Strategies::Passthrough
-      batch_formatter.missing_tools(report.missing_tools, tools: current_tools, show_output: show_output)
+      Report::Closing.new(report, output: output, show_output: show_output).print
     end
 
     def show_run_summary(current_tools, command_type)

@@ -1,0 +1,104 @@
+# frozen_string_literal: true
+
+require_relative '../output/formatting'
+
+module Reviewer
+  class Report
+    # Ends a run the same way in every text format: what didn't run and why, one line per reason,
+    # then the result. The result is always the last line, so output cut down to its end keeps it.
+    class Closing
+      include Output::Formatting
+
+      SKIP_REASONS = {
+        no_matching_files: 'no matching files',
+        does_not_accept_files: 'checks the whole project'
+      }.freeze
+
+      attr_reader :report, :output
+      private :report, :output
+
+      # @param report [Report] the finished run
+      # @param output [Output] the console output handler
+      # @param show_output [Boolean] whether to include what each missing tool's command printed
+      #
+      # @return [Closing]
+      def initialize(report, output:, show_output: true)
+        @report = report
+        @output = output
+        @show_output = show_output
+      end
+
+      # Prints the closing lines
+      #
+      # @return [void]
+      def print
+        output.newline
+        print_missing if report.missing?
+        SKIP_REASONS.each_key { |reason| print_skipped(reason) }
+        print_not_run
+        print_result
+      end
+
+      private
+
+      def printer = output.printer
+      def results = report.results
+      def blocking = report.blocking_results
+
+      def print_missing
+        missing = report.missing_results
+        printer.puts(:warning, "#{missing.size} not installed:")
+        missing.each do |result|
+          printer.puts(:muted, "  #{result.tool_name.ljust(22)}#{result.install}".rstrip)
+          print_tool_output(result) if @show_output
+        end
+        output.newline
+      end
+
+      def print_skipped(reason)
+        skipped = results.select { |result| result.skipped? && result.reason == reason }
+        return if skipped.empty?
+
+        line = "Skipped, #{SKIP_REASONS.fetch(reason)}: #{names(skipped)}"
+        printer.puts(:muted, [line, whole_project_command(reason, skipped)].compact.join('. '))
+      end
+
+      # Reviewing the whole project is safe to suggest. Formatting it could change unrelated files.
+      def whole_project_command(reason, skipped)
+        return unless reason == :does_not_accept_files && skipped.all? { |result| result.command_type == :review }
+
+        "To run: rvw #{keys(skipped)}"
+      end
+
+      def print_not_run
+        not_run = results.select(&:not_run?)
+        printer.puts(:muted, "Not run, an earlier tool failed: #{names(not_run)}") if not_run.any?
+      end
+
+      def print_result
+        style, mark, verdict = outcome
+        printer.print(style, "#{mark} #{[verdict, counts].reject(&:empty?).join(': ')}")
+        printer.puts(:muted, " (#{report.duration.to_f.round(1)}s)")
+      end
+
+      # A check mark means something ran and nothing failed the run
+      def outcome
+        return [:failure, XMARK, "#{names(blocking)} failed"] if blocking.any?
+        return [:muted, '-', NO_TOOLS_RAN] if results.none?(&:executed?)
+
+        [:success, CHECKMARK, '']
+      end
+
+      # A tool named in the verdict isn't counted again
+      def counts
+        (results - blocking).map(&:state).tally.sort_by { |state, _count| Runner::Result::STATES.index(state) }
+                            .map { |state, count| "#{count} #{state.to_s.tr('_', ' ')}" }.join(', ')
+      end
+
+      def names(selected) = selected.map(&:tool_name).join(', ')
+
+      # Escaped, so a key with a space still names one tool
+      def keys(selected) = selected.map { |result| result.tool_key.to_s }.shelljoin
+    end
+  end
+end

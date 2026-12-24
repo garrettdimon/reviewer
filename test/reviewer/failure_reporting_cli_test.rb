@@ -121,7 +121,7 @@ module Reviewer
           text = rvw(directory, *arguments)
 
           assert_equal [1, ''], [text.exit_status, text.stderr]
-          assert_match(%r{Permission denied - \./tool}, text.stdout)
+          assert_match(%r{Permission denied - \./tool.*✗ First failed}m, text.stdout)
         end
       end
     end

@@ -26,7 +26,7 @@ module Reviewer
         @printer = output.printer
       end
 
-      # Reports a usage error and what to do about it
+      # Reports a usage error. In text, what to do about it comes first so the problem is the last line.
       # @param error [Session::UsageError] what went wrong
       # @param json [Boolean] whether the caller asked for JSON
       #
@@ -34,9 +34,9 @@ module Reviewer
       def usage_error(error, json:)
         return printer.write_raw("#{JSON.pretty_generate(error.to_h)}\n") if json
 
-        printer.puts(:warning, error.problem)
-        error.advice.each { |line| printer.puts(:muted, line) }
         output.newline
+        error.advice.each { |line| printer.puts(:muted, line) }
+        nothing_ran(:failure, XMARK, error.problem)
       end
 
       # Displays a warning when an unrecognized output format is requested
@@ -56,9 +56,22 @@ module Reviewer
       # @return [void]
       def early_ending(ending)
         output.newline
-        printer.puts(:warning, ending.message)
         ending.details.each { |line| printer.puts(:muted, line) }
-        output.newline
+        nothing_ran(:muted, '-', ending.message)
+      end
+
+      # Displays the result of declining setup, which leaves nothing to run
+      #
+      # @return [void]
+      def no_configuration = nothing_ran(:muted, '-', 'There is no .reviewer.yml')
+
+      private
+
+      # The last line when no tool was tried. A message can hold line breaks, which would split it, or
+      # a name in the locale's encoding, which can't be joined to the mark.
+      def nothing_ran(style, mark, reason)
+        line = reason.encode(Encoding::UTF_8, invalid: :replace, undef: :replace).split.join(' ')
+        printer.puts(style, "#{mark} #{Report::NO_TOOLS_RAN}. #{line}")
       end
     end
   end

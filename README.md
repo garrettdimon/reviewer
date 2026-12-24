@@ -43,7 +43,7 @@ RuboCop Review Ruby Syntax & Formatting for Consistency
  ↳ bundle exec rubocop --parallel
 Success 1.1s
 
-✓ ~6.1 seconds for 3 tools
+✓ 3 passed (6.1s)
 ```
 
 ## Install & Setup
