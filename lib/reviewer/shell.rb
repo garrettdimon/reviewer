@@ -11,8 +11,8 @@ module Reviewer
   class Shell
     extend Forwardable
 
-    # Lines that can wait to be shown before the command has to wait too, so a command that never
-    # stops printing can't use up the memory
+    # Lines that can wait to be shown before the command has to wait too, so output doesn't queue up
+    # without limit while the stream is paused
     LINES_AHEAD = 100_000
     private_constant :LINES_AHEAD
 

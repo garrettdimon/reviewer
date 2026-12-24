@@ -118,6 +118,16 @@ module Reviewer
       assert_equal 1, shell.exit_status
     end
 
+    def test_direct_stops_reading_when_the_stream_closes
+      stream = StringIO.new
+      stream.define_singleton_method(:print) { |*| raise Errno::EPIPE }
+      threads = Thread.list
+
+      assert_raises(Errno::EPIPE) { Shell.new(stream: stream).direct("#{GREETING}; sleep 1") }
+
+      (Thread.list - threads).each { |thread| assert thread.join(0.5), 'Still reading' }
+    end
+
     def test_direct_reports_an_error_while_reading
       reader = StringIO.new
       reader.define_singleton_method(:each_line) { raise IOError, 'closed stream' }
