@@ -9,11 +9,19 @@ module Reviewer
       # Raised when the .reviewer.yml configuration file cannot be found
       class MissingConfigurationError < StandardError; end
 
-      # Raised when the .reviewer.yml file contains invalid YAML syntax
+      # Raised when the .reviewer.yml file can't be read as a mapping of tools
       class InvalidConfigurationError < StandardError; end
 
       # Raised when a configured tool is missing a required review command
       class MissingReviewCommandError < StandardError; end
+
+      # Only what can't be used is refused. A list of flags works, for example.
+      SETTING_TYPES = {
+        env: [Hash, Array, NilClass],
+        flags: [Hash, Array, NilClass],
+        files: [Hash, NilClass],
+        summary: [Hash, NilClass]
+      }.freeze
 
       attr_reader :configuration, :file
 
@@ -35,7 +43,7 @@ module Reviewer
       #
       # @return [Boolean] true if every tool has a review command configured
       def review_commands_present?
-        configuration.all? { |_key, value| value[:commands]&.key?(:review) }
+        configuration.values.all? { |tool| review_command?(tool) }
       end
 
       # Converts the loader to its configuration hash
@@ -54,7 +62,23 @@ module Reviewer
         raise InvalidConfigurationError, "Tools configuration file (#{file}) must contain a mapping of tools" unless tool_mappings?
         raise InvalidConfigurationError, "Tools configuration file (#{file}) commands must contain mappings" unless command_mappings?
 
+        validate_settings
         require_review_commands
+      end
+
+      def validate_settings
+        SETTING_TYPES.each do |setting, types|
+          require_setting(setting, 'a mapping') { |tool| types.include?(tool[setting].class) }
+        end
+        require_setting(:tags, 'a list') { |tool| !tool[:tags].is_a?(Hash) }
+        require_setting(:max_exit_status, 'a number') { |tool| max_exit_status(tool).is_a?(Numeric) }
+      end
+
+      def require_setting(setting, expected)
+        invalid = configuration.find { |_key, tool| !yield(tool) }
+        return unless invalid
+
+        raise InvalidConfigurationError, "'#{invalid[0]}' has a '#{setting}' setting that isn't #{expected} in `#{file}`"
       end
 
       def tool_mappings? = configuration.is_a?(Hash) && configuration.values.all?(Hash)
@@ -63,17 +87,28 @@ module Reviewer
         configuration.values.all? { |tool| !tool.key?(:commands) || tool[:commands].is_a?(Hash) }
       end
 
+      def max_exit_status(tool) = tool.fetch(:commands, {}).fetch(:max_exit_status, 0)
+
+      def review_command?(tool)
+        review = tool.dig(:commands, :review)
+        review.is_a?(::String) && !review.strip.empty?
+      end
+
       def require_review_commands
         return if review_commands_present?
 
-        missing = configuration.find { |_key, value| !value[:commands]&.key?(:review) }
-        raise MissingReviewCommandError, "'#{missing[0]}' does not have a 'review' key under 'commands' in `#{file}`"
+        missing = configuration.find { |_key, tool| !review_command?(tool) }
+        raise MissingReviewCommandError, "'#{missing[0]}' does not have a 'review' command under 'commands' in `#{file}`"
       end
 
       def configuration_hash
         @configuration_hash ||= Psych.safe_load_file(@file, symbolize_names: true)
       rescue Errno::ENOENT
         raise MissingConfigurationError, "Tools configuration file couldn't be found at `#{file}`"
+      rescue SystemCallError => e
+        raise InvalidConfigurationError, "Tools configuration file (#{file}) couldn't be read: #{e.message}"
+      rescue Psych::DisallowedClass, Psych::BadAlias => e
+        raise InvalidConfigurationError, "Tools configuration file (#{file}) uses unsupported YAML: #{e.message}"
       rescue Psych::SyntaxError => e
         raise InvalidConfigurationError, "Tools configuration file (#{file}) has a syntax error: #{e.message}"
       end

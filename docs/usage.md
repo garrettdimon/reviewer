@@ -177,8 +177,20 @@ Every summary contains `total`, all five state counts, and `duration`; the state
 | Empty report | `schema_version`, `state: "empty"`, `success: true`, `message`, zero summary, `tools: []` | `error` |
 | Usage error | `schema_version`, `state: "error"`, `error`, zero summary, `tools: []` | `success`, `message` |
 
-Usage errors include `error.code: "unrecognized_selector"` for an unknown tool, tag, or keyword and
-`error.code: "missing_files"` for an empty or missing `-f`/`--files` value.
+Usage errors identify the problem in `error.code`:
+
+| `error.code` | Problem |
+| --- | --- |
+| `unrecognized_selector` | An unknown tool, tag, or keyword |
+| `missing_files` | An empty or missing `-f`/`--files` value |
+| `missing_tags` | An empty or missing `-t`/`--tags` value |
+| `missing_base` | `branched` can't compare against `origin/HEAD` |
+| `invalid_option` | An option Reviewer doesn't have |
+| `missing_configuration` | No `.reviewer.yml` in the current directory |
+| `invalid_configuration` | A `.reviewer.yml` that can't be read, a tool without a `review` command, or a setting of the wrong kind, such as `files` that isn't a mapping |
+
+`--capabilities` returns the same report when its options or configuration can't be used. In text,
+running without a `.reviewer.yml` offers to set one up and exits 0.
 
 | Tool state | Execution fields | Compatibility flags |
 |---|---|---|
@@ -216,7 +228,7 @@ successful no-op because the selector itself was complete.
 |---|---|
 | `0` | Every executed tool passed; skipped, missing, and not-run tools do not fail the run |
 | `1` | At least one executed tool failed |
-| `2` | The request used an unrecognized selector or an empty `-f`/`--files` option |
+| `2` | Reviewer couldn't do what was asked, such as an unrecognized selector or an invalid configuration |
 
 A tool may pass with a nonzero process status when its `commands.max_exit_status` allows it. Reviewer
 returns its own status above instead of forwarding the tool's process status.

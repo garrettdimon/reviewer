@@ -1,0 +1,176 @@
+# frozen_string_literal: true
+
+require 'test_helper'
+require_relative '../support/cli_project'
+
+module Reviewer
+  # Whatever goes wrong before a run, a caller that asked for JSON gets the documented error report
+  class JSONErrorsCLITest < Minitest::Test
+    include CLIProject
+
+    WORKING = <<~YAML
+      echo:
+        commands:
+          review: echo reviewed
+        files:
+          pattern: '*.rb'
+    YAML
+
+    INVALID_CONFIGURATIONS = {
+      'a syntax error' => 'tools: [',
+      'an empty file' => '',
+      'no review command' => "tests:\n  commands:\n    format: echo\n",
+      'a blank review command' => "tests:\n  commands:\n    review:\n",
+      'a review command that is not text' => "tests:\n  commands:\n    review: true\n",
+      'an exit status that is not a number' => "tests:\n  commands:\n    review: echo\n    max_exit_status: '1'\n",
+      'a setting that is not a mapping' => "tests:\n  files: a.rb\n  commands:\n    review: echo\n",
+      'tags written as a mapping' => "tests:\n  tags: { slow: true }\n  commands:\n    review: echo\n",
+      'an unsupported value' => "tests:\n  since: 2026-01-01\n  commands:\n    review: echo\n",
+      'an alias' => "a: &a\n  commands:\n    review: echo\nb: *a\n"
+    }.freeze
+
+    EMPTY_ERROR_REPORT = {
+      'schema_version' => 1,
+      'state' => 'error',
+      'summary' => Report.empty_summary.transform_keys(&:to_s),
+      'tools' => []
+    }.freeze
+
+    def test_json_reports_a_missing_configuration
+      with_project(nil) do |directory|
+        [%w[--json], %w[--format json], %w[tests --json], %w[--capabilities]].each do |arguments|
+          assert_error_report 'missing_configuration', rvw(directory, *arguments)
+        end
+        assert_error_report 'missing_configuration', fmt(directory, '--json')
+      end
+    end
+
+    def test_json_reports_an_invalid_configuration
+      INVALID_CONFIGURATIONS.each do |problem, config|
+        with_project(config) do |directory|
+          assert_error_report 'invalid_configuration', rvw(directory, '--json'), problem
+        end
+      end
+    end
+
+    def test_a_blank_setting_is_valid
+      blank = %w[tags links env flags files summary].map { |setting| "  #{setting}:\n" }.join
+
+      with_project("tests:\n#{blank}  commands:\n    review: echo\n") do |directory|
+        assert_equal 'passed', rvw(directory, '--json').json.dig('tools', 0, 'state')
+      end
+    end
+
+    def test_links_that_are_blank_or_text_do_not_crash_a_failure
+      ['links:', 'links: https://example.com'].each do |setting|
+        with_project("tests:\n  #{setting}\n  commands:\n    review: exit 1\n") do |directory|
+          run = rvw(directory)
+
+          assert_equal 1, run.exit_status
+          assert_empty run.stderr
+        end
+      end
+    end
+
+    # The flags and env ran in 1.2, so they still do. The tags used to crash.
+    def test_other_ways_to_write_a_setting_still_work
+      { 'flags: [color, q]' => 'echo --color -q', 'env: [ignored]' => 'echo', 'tags: x' => 'echo', 'tags: [x, 1, ~]' => 'echo' }
+        .each do |setting, command|
+        with_project("tests:\n  tags: [x]\n  #{setting}\n  commands:\n    review: echo\n") do |directory|
+          assert_equal command, rvw(directory, '-t', 'x', '--json').json.dig('tools', 0, 'command'), setting
+        end
+      end
+    end
+
+    def test_a_threshold_can_be_any_number
+      with_project("tests:\n  commands:\n    review: exit 1\n    max_exit_status: 1.0\n") do |directory|
+        assert_equal 'passed', rvw(directory, '--json').json.dig('tools', 0, 'state')
+      end
+    end
+
+    def test_json_reports_a_configuration_it_cannot_read
+      with_project(nil) do |directory|
+        Dir.mkdir(File.join(directory, '.reviewer.yml'))
+
+        assert_error_report 'invalid_configuration', rvw(directory, '--json')
+        assert_error_report 'invalid_configuration', rvw(directory, '--capabilities')
+      end
+    end
+
+    def test_text_explains_an_invalid_configuration_without_a_backtrace
+      with_project('tools: [') do |directory|
+        run = rvw(directory)
+
+        assert_equal 2, run.exit_status
+        assert_match(/syntax error/, run.stdout)
+        assert_empty run.stderr
+      end
+    end
+
+    def test_json_reports_an_invalid_option
+      with_project(WORKING) do |directory|
+        [%w[--json --bogus], %w[--bogus --json], %w[--bogus -rj], %w[--bogus --format=json],
+         %w[--bogus --format json], %w[--bogus -c]].each do |arguments|
+          assert_error_report 'invalid_option', rvw(directory, *arguments), arguments.join(' ')
+        end
+        assert_match(/unknown option.*Run `rvw --help`/m, rvw(directory, '--bogus').stdout)
+        assert_match(/unknown option.*Run `rvw --help`/m, rvw(directory, '--bogus', '--', '--json').stdout)
+      end
+    end
+
+    def test_a_missing_file_list_does_not_hide_the_request_for_json
+      with_project(WORKING) do |directory|
+        assert_error_report 'missing_files', rvw(directory, '--capabilities', '-f')
+        assert_error_report 'invalid_option', rvw(directory, '--bogus', '-f', '--json')
+        assert_error_report 'invalid_option', rvw(directory, '--bogus', '-f', '--format', 'json')
+      end
+    end
+
+    def test_an_option_without_a_value_does_not_take_the_next_one
+      with_project(WORKING) do |directory|
+        [%w[-t --json], %w[--json --tags], %w[-jt], ['--json', '-t', ' , '],
+         %w[--json -t -t echo], %w[--capabilities -t]].each do |arguments|
+          assert_error_report 'missing_tags', fmt(directory, *arguments), arguments.join(' ')
+        end
+        assert_equal 'passed', rvw(directory, '--format', '--json').json.dig('tools', 0, 'state')
+      end
+    end
+
+    def test_json_wins_over_raw
+      with_project(WORKING) do |directory|
+        run = rvw(directory, '--json', '--raw')
+
+        assert_equal 0, run.exit_status
+        assert_equal "reviewed\n", run.json.dig('tools', 0, 'stdout')
+      end
+    end
+
+    def test_file_names_work_in_any_locale
+      with_project(WORKING, files: { 'café.rb' => '' }) do |directory|
+        [{}, { 'LC_ALL' => 'C' }, { 'LC_ALL' => 'en_US.UTF-8' }].each do |env|
+          tool = rvw(directory, '--json', '-f', 'café.rb', env: env).json['tools'].first
+
+          assert_equal ["echo reviewed #{'café.rb'.shellescape}", "reviewed café.rb\n"], tool.values_at('command', 'stdout')
+          assert_match(/reviewed café\.rb/, rvw(directory, '-f', 'café.rb', env: env).stdout)
+        end
+      end
+    end
+
+    def test_json_reports_a_non_ascii_name_it_does_not_recognize
+      with_project(WORKING) do |directory|
+        assert_error_report 'unrecognized_selector', rvw(directory, '--json', 'café', env: { 'LC_ALL' => 'C' })
+      end
+    end
+
+    private
+
+    def assert_error_report(code, run, context = nil)
+      assert_equal [2, ''], [run.exit_status, run.stderr], context
+      error = run.json['error']
+
+      assert_equal code, error['code'], context
+      refute_empty error['message'], context
+      assert_equal EMPTY_ERROR_REPORT, run.json.except('error'), context
+    end
+  end
+end

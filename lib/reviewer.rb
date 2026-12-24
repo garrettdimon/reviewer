@@ -31,6 +31,15 @@ module Reviewer
   # Base error class for all Reviewer errors
   class Error < StandardError; end
 
+  # What the caller got wrong before anything could run, and the code each reports in JSON
+  USAGE_ERROR_CODES = {
+    Slop::Error => 'invalid_option',
+    Configuration::Loader::MissingConfigurationError => 'missing_configuration',
+    Configuration::Loader::InvalidConfigurationError => 'invalid_configuration',
+    Configuration::Loader::MissingReviewCommandError => 'invalid_configuration'
+  }.freeze
+  private_constant :USAGE_ERROR_CODES
+
   class << self
     # Resets the loaded tools and arguments
     def reset! = @tools = @arguments = @prompt = @output = @history = @configuration = nil
@@ -41,8 +50,8 @@ module Reviewer
     # @return [void] Prints output to the console
     def review
       handle_early_exits { exit build_session.review }
-    rescue Slop::Error => e
-      reject_invalid_option(e.message)
+    rescue *USAGE_ERROR_CODES.keys => e
+      reject_usage_error(e)
     end
 
     # Runs the `format` command for the specified tools/files for which it is configured.
@@ -50,8 +59,8 @@ module Reviewer
     # @return [void] Prints output to the console
     def format
       handle_early_exits { exit build_session.format }
-    rescue Slop::Error => e
-      reject_invalid_option(e.message)
+    rescue *USAGE_ERROR_CODES.keys => e
+      reject_usage_error(e)
     end
 
     # The collection of arguments that were passed via the command line.
@@ -109,22 +118,29 @@ module Reviewer
       yield
     end
 
-    # A mistyped or unsupported option is a usage error, not a crash
-    # @param message [String] the parser's description of the invalid option
+    # An invalid option or an unusable configuration is a usage error, not a crash
+    # @param error [StandardError] one of the USAGE_ERROR_CODES
     #
     # @return [void]
-    def reject_invalid_option(message)
-      output.printer.puts(:warning, message)
-      output.printer.puts(:muted, 'Run `rvw --help` for usage.')
+    def reject_usage_error(error)
+      code = USAGE_ERROR_CODES.find { |type, _code| error.is_a?(type) }.last
+      fix = 'Run `rvw --help` for usage.' if error.is_a?(Slop::Error)
+      usage_error = Session::UsageError.new(code: code, problem: error.message, fix: fix)
+
+      # The options may be what couldn't be parsed, so this can't ask `arguments`
+      Session::Formatter.new(output).usage_error(usage_error, json: Arguments.json_requested?(ARGV))
       exit Session::USAGE_ERROR
     end
 
-    def first_time_setup? = !arguments.invalid_files_option? && !configuration.file.exist?
+    # Setup is a conversation, so a caller asking for JSON gets an error report instead
+    def first_time_setup?
+      !arguments.missing_value? && !configuration.file.exist? && !Arguments.json_requested?(ARGV)
+    end
 
     def subcommand?(name) = ARGV.first == name.to_s
 
     def capabilities_flag?
-      !arguments.invalid_files_option? && arguments.capabilities?
+      !arguments.missing_value? && arguments.capabilities?
     end
 
     def show_help

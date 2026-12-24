@@ -56,22 +56,22 @@ module Reviewer
       # The tags used to categorize and filter the tool
       #
       # @return [Array<String>] configured tags or empty array
-      def tags = config.fetch(:tags) { [] }
+      def tags = Array(config[:tags]).compact.map(&:to_s)
 
       # The collection of reference links for the tool (home, install, usage, etc.)
       #
       # @return [Hash] configured links or empty hash if none
-      def links = config.fetch(:links) { {} }
+      def links = config[:links].is_a?(Hash) ? config[:links] : {}
 
       # The environment variables to set when running the tool
       #
       # @return [Hash] configured env vars or empty hash
-      def env = config.fetch(:env) { {} }
+      def env = config[:env] || {}
 
       # The CLI flags to pass to the tool's review command
       #
       # @return [Hash] configured flags or empty hash
-      def flags = config.fetch(:flags) { {} }
+      def flags = config[:flags] || {}
 
       # The CLI flag used to pass files to the tool (e.g., '--files')
       #

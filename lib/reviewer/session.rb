@@ -54,7 +54,7 @@ module Reviewer
     end
 
     def reject(error)
-      formatter.usage_error(error, json: json_output?)
+      formatter.usage_error(error, json: json_output? || arguments.capabilities?)
       USAGE_ERROR
     end
 

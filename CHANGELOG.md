@@ -11,6 +11,10 @@ Some runs that used to pass will now fail. The problem was already there, but Re
   already did when running one tool in the terminal. Add the gem to your bundle, enable its group, or
   set `skip_in_batch: true` to leave the tool out of plain `rvw` runs. If the tool's `max_exit_status`
   is 1 or more, it passes, because RubyGems exits 1 for this error.
+- **`.reviewer.yml` is invalid, or is missing when you use `--json`:** Reviewer now exits 2. A
+  missing file used to exit 0. So could an invalid one, such as when a tool's `review` command was blank
+  or the mistake was in a tool that didn't run.
+- **`-t` is given without a tag:** Reviewer now exits 2. It used to select every tool.
 
 ### Fixed
 
@@ -27,12 +31,24 @@ Some runs that used to pass will now fail. The problem was already there, but Re
   failed with exit status 126. The same goes for a tool's `prepare` command, which JSON then shows as
   the tool's `command`.
 - Neither can pass because of a high `max_exit_status`, since the status isn't the tool's own.
+- Blank `env`, `flags`, `links` and `tags` settings are accepted, and so are `tags` written as one word or
+  mixed with numbers.
+- Non-ASCII file names work in `-f` with `--json` under a locale such as `LC_ALL=C`.
 
 **Missing output**
 
 - `--format summary` shows what a failed tool wrote to standard error.
 - A tool reported as not installed keeps anything its command printed, in text and JSON.
 - Rake's own errors are shown, such as a task that doesn't exist, along with anything printed after them.
+
+**Configuration and usage errors**
+
+- With `--json`, a missing or invalid `.reviewer.yml` and an unrecognized option return the documented
+  JSON error report. They used to print setup instructions, a backtrace or plain text. The same goes
+  for `--capabilities`.
+- An invalid `.reviewer.yml` is explained in text instead of with a backtrace. A blank `review` command
+  and a setting of the wrong kind, such as `files` that isn't a mapping, are invalid too.
+- `--json` with `--raw` prints only JSON.
 
 ## [1.2.0] - 2026-09-24
 
