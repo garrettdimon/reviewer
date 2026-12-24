@@ -152,9 +152,9 @@ class DryRun
   end
 
   def run
-    require "tmpdir"
+    require 'tmpdir'
 
-    Dir.mktmpdir("reviewer-dry-run") do |directory|
+    Dir.mktmpdir('reviewer-dry-run') do |directory|
       @gem_path = File.join(directory, @gem_file)
       build || abort('Gem build failed')
       show_contents
@@ -172,7 +172,7 @@ class DryRun
   end
 
   def show_contents
-    require "rubygems/package"
+    require 'rubygems/package'
 
     puts "\nGem contents:"
     Gem::Package.new(@gem_path).contents.each { |path| puts path }
