@@ -140,7 +140,7 @@ module Reviewer
       output = Output.new(printer)
       context = default_context(output: output)
       runner = Runner.new(build_tool(:list), :review, context: context)
-      runner.shell.direct('echo wired')
+      runner.shell.direct('sleep 0.1; echo wired')
       assert_includes stream.string, 'wired'
     end
 
