@@ -46,7 +46,6 @@ Gem::Specification.new do |spec|
 
   spec.add_development_dependency 'minitest', '~> 5.27'
   spec.add_development_dependency 'minitest-heat', '~> 2.1'
-  spec.add_development_dependency 'rdoc', '~> 7.1'
   spec.add_development_dependency 'simplecov', '~> 0.22'
   spec.add_development_dependency 'simplecov_json_formatter', '~> 0.1'
   spec.add_development_dependency 'yard', '~> 0.9'

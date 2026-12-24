@@ -36,7 +36,9 @@ module Reviewer
       command = String(command)
       buffer = +''
 
-      reader, _writer, pid = PTY.spawn(command)
+      reader, _writer, pid = start(command) { PTY.spawn(command) }
+      return result unless pid
+
       begin
         reader.each_line do |line|
           @stream.print line
@@ -48,9 +50,6 @@ module Reviewer
 
       _, status = Process.waitpid2(pid)
       @result = Result.new(buffer, nil, status)
-    rescue Errno::ENOENT
-      @result = Result.new(buffer, nil, nil)
-      @result.exit_status = Result::EXIT_STATUS_CODES[:executable_not_found]
     end
 
     # Captures and times the preparation command execution
@@ -73,11 +72,16 @@ module Reviewer
     def capture_results(command)
       command = String(command)
 
-      @captured_results = Open3.capture3(command)
-      @result = Result.new(*@captured_results)
-    rescue Errno::ENOENT
-      @result = Result.new(nil, nil, nil)
-      @result.exit_status = Result::EXIT_STATUS_CODES[:executable_not_found]
+      @captured_results = start(command) { Open3.capture3(command) }
+      @captured_results ? @result = Result.new(*@captured_results) : result
+    end
+
+    # Yields to start a command. When the system can't, its error becomes the result.
+    def start(command)
+      yield
+    rescue SystemCallError => e
+      @result = Result.from_start_error(e, command)
+      nil
     end
   end
 end

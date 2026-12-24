@@ -384,6 +384,7 @@ module Reviewer
         def skipped? = skipped
         def missing? = missing
         def success? = success
+        def reported_command = command
       end
 
       private

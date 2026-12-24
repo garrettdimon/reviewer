@@ -1,0 +1,44 @@
+# frozen_string_literal: true
+
+require 'open3'
+require 'rbconfig'
+require 'tmpdir'
+
+# Runs the real executables in a throwaway project, for behavior that depends on the shell
+module CLIProject
+  EXE_DIRECTORY = File.expand_path('../../exe', __dir__)
+
+  CLIRun = Struct.new(:stdout, :stderr, :exit_status) do
+    def json = JSON.parse(stdout)
+    def last_line = stdout.lines.last.to_s.chomp
+  end
+
+  private
+
+  # Yields a temporary project directory
+  # @param config [String, nil] the contents of `.reviewer.yml`, or nil to leave it out
+  # @param files [Hash{String => String}] other files to create; those in `bin/` are executable
+  def with_project(config, files: {})
+    Dir.mktmpdir do |directory|
+      File.write(File.join(directory, '.reviewer.yml'), config) if config
+      files.each { |path, contents| write_project_file(directory, path, contents) }
+      yield directory
+    end
+  end
+
+  def write_project_file(directory, path, contents)
+    target = File.join(directory, path)
+    FileUtils.mkdir_p(File.dirname(target))
+    File.write(target, contents)
+    File.chmod(0o755, target) if path.start_with?('bin/')
+  end
+
+  def rvw(directory, *, **) = run_executable('rvw', directory, *, **)
+  def fmt(directory, *, **) = run_executable('fmt', directory, *, **)
+
+  def run_executable(name, directory, *arguments, env: {})
+    command = [env, RbConfig.ruby, File.join(EXE_DIRECTORY, name), *arguments]
+    stdout, stderr, status = Open3.capture3(*command, chdir: directory, stdin_data: '')
+    CLIRun.new(stdout.dup.force_encoding(Encoding::UTF_8), stderr, status.exitstatus)
+  end
+end

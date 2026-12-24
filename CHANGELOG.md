@@ -1,5 +1,33 @@
 ## [Unreleased]
 
+### Upgrade notes
+
+Some runs that used to pass will now fail. The problem was already there, but Reviewer hid it.
+
+- **A tool fails without printing anything:** a text run of several tools now exits 1. Reviewer used to
+  run the tool again and keep the second result. Add `--raw` to see anything it only prints to a
+  terminal.
+- **A gem is installed but isn't in your bundle:** its tool now fails in every kind of run, as it
+  already did when running one tool in the terminal. Add the gem to your bundle, enable its group, or
+  set `skip_in_batch: true` to leave the tool out of plain `rvw` runs. If the tool's `max_exit_status`
+  is 1 or more, it passes, because RubyGems exits 1 for this error.
+
+### Fixed
+
+**Wrong results**
+
+- A tool that fails without printing anything stays failed, and is no longer run a second time.
+- A tool is reported as not installed only when its command exits 127. Tools that ran and failed could
+  be reported that way if their errors included "can't find executable".
+
+**Crashes**
+
+- A tool killed by a signal is reported as failed, with exit status 128 plus the signal's number.
+- A command that exists but can't be started, such as a script that isn't executable, is reported as
+  failed with exit status 126. The same goes for a tool's `prepare` command, which JSON then shows as
+  the tool's `command`.
+- Neither can pass because of a high `max_exit_status`, since the status isn't the tool's own.
+
 ## [1.2.0] - 2026-09-24
 
 ### Added

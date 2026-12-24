@@ -11,12 +11,8 @@ module Reviewer
         terminated: 130
       }.freeze
 
-      # Not all command line tools use the 127 exit status when an executable cannot be found, so
-      # this provides a home for recognizeable strings in those tools' error messages that we can
-      # translate to the appropriate exit status for internal consistency
-      STD_ERROR_STRINGS = {
-        executable_not_found: "can't find executable"
-      }.freeze
+      # Shells report a process killed by a signal as this value plus the signal's number
+      SIGNAL_OFFSET = 128
 
       # @!attribute stdout
       #   @return [String, nil] standard output from the command
@@ -45,7 +41,20 @@ module Reviewer
         @stdout = self.class.decode(stdout)
         @stderr = self.class.decode(stderr)
         @status = status
-        @exit_status = status&.exitstatus
+        @exit_status = status && (status.exitstatus || (SIGNAL_OFFSET + status.termsig))
+      end
+
+      # Builds the result for a command the system couldn't start
+      # @param error [SystemCallError] what the system reported
+      # @param command [String] the command, which the error itself doesn't always name
+      #
+      # @return [Result] a result with the status a shell would give, and the system's message unless
+      #   the command is missing, which the status already says
+      def self.from_start_error(error, command)
+        missing = error.is_a?(Errno::ENOENT)
+        message = error.class.new(command[0, 200]).message unless missing
+        status = EXIT_STATUS_CODES[missing ? :executable_not_found : :cannot_execute]
+        new(nil, message).tap { |result| result.exit_status = status }
       end
 
       # Ruby labels command output with the locale's encoding, which is US-ASCII under `LC_ALL=C`
@@ -57,15 +66,17 @@ module Reviewer
       # @return [String, nil] valid UTF-8 text
       def self.decode(text) = text && String.new(text, encoding: Encoding::UTF_8).scrub
 
-      def exists? = [stdout, stderr, exit_status].compact.any?
-
-      # Determines if re-running a command is entirely futile. Primarily to help when a command
-      # fails within a batch and needs to be re-run to show the output
+      # Whether the command ran to its own end, so its exit status is its own answer
       #
-      # @return [Boolean] true if the exit status code is greater than or equal to 126
+      # @return [Boolean] false if it couldn't be executed or a signal ended it
+      def finished? = !cannot_execute? && (status.nil? || !status.exitstatus.nil?)
+
+      # Determines if running the command again by hand could show anything more
+      #
+      # @return [Boolean] true if the exit status code is less than 126
       def rerunnable? = exit_status < EXIT_STATUS_CODES[:cannot_execute]
 
-      # Determines whether a command simply cannot be executed.
+      # Determines whether a command exists but can't be executed, whether the system or a shell said so
       #
       # @return [Boolean] true if the exit sttaus code equals 126
       def cannot_execute? = exit_status == EXIT_STATUS_CODES[:cannot_execute]
@@ -74,12 +85,8 @@ module Reviewer
       # an error that can be corrected fairly predictably and easily, it provides the ability to
       # tailor the error guidance to help folks recover
       #
-      # @return [Boolean] true if the exit sttaus code is 127 or there's a recognizable equivalent
-      #   value in the standard error string
-      def executable_not_found?
-        exit_status == EXIT_STATUS_CODES[:executable_not_found] ||
-          stderr&.include?(STD_ERROR_STRINGS[:executable_not_found])
-      end
+      # @return [Boolean] true if the exit status code is 127
+      def executable_not_found? = exit_status == EXIT_STATUS_CODES[:executable_not_found]
 
       # Returns a string representation of the result
       #

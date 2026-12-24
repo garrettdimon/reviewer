@@ -29,18 +29,11 @@ module Reviewer
         refute result.rerunnable?
       end
 
-      def test_recognizes_missing_executable_from_stderr
-        stderr = ''
-        result = Result.new('Standard Out', stderr, @process_status)
-        refute result.executable_not_found?
+      def test_recognizes_missing_executable_from_exit_status
+        refute Result.new('', '', @process_status).executable_not_found?
 
-        stderr = nil
-        result = Result.new('Standard Out', stderr, @process_status)
-        refute result.executable_not_found?
-
-        stderr = Result::STD_ERROR_STRINGS[:executable_not_found]
-        result = Result.new('Standard Out', stderr, @process_status)
-        assert result.executable_not_found?
+        @process_status.exitstatus = Result::EXIT_STATUS_CODES[:executable_not_found]
+        assert Result.new('', '', @process_status).executable_not_found?
       end
 
       def test_recognizes_common_exit_statuses

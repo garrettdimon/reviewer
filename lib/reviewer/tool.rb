@@ -139,9 +139,11 @@ module Reviewer
     # Records the pass/fail status and failed files from an executed review result into history.
     # Results for other command types and results that did not execute leave review history intact.
     # @param result [Runner::Result] the result of running this tool
+    # @param keep_files [Boolean] whether to keep the files from the last failure, for a tool that
+    #   never started. Without them, `failed` would widen to the whole project.
     #
     # @return [void]
-    def record_run(result)
+    def record_run(result, keep_files: false)
       return unless result.executed? && result.command_type == :review
 
       status = result.success? ? :passed : :failed
@@ -149,7 +151,7 @@ module Reviewer
 
       if result.success?
         @history.set(key, :last_failed_files, nil)
-      else
+      elsif !keep_files
         files = Runner::FailedFiles.new(result.stdout, result.stderr).to_a
         @history.set(key, :last_failed_files, files)
       end

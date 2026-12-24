@@ -14,9 +14,7 @@ module Reviewer
 
     # @!attribute strategy
     #   @return [Class] the strategy class for running the command (Captured or Passthrough)
-    attr_accessor :strategy
-
-    attr_reader :command, :shell
+    attr_reader :strategy, :command, :shell
 
     def_delegators :@command, :tool
     def_delegators :@shell, :result, :timer
@@ -94,11 +92,13 @@ module Reviewer
     # But when other command types (prepare, install, format) are run, they either succeed or they
     # fail. With no shades of gray in those cases, anything other than a 0 is a failure.
     #
+    # Neither does a command that couldn't start or was killed: its status isn't the tool's answer.
+    #
     # Skipped tools are always considered successful.
     def success?
       return true if skipped?
 
-      command.type == :review ? exit_status <= tool.max_exit_status : exit_status.zero?
+      command.type == :review && result.finished? ? exit_status <= tool.max_exit_status : exit_status.zero?
     end
 
     def failure? = !success?
@@ -115,10 +115,6 @@ module Reviewer
     #
     # @return [void]
     def identify_tool
-      # If there's an existing result, the runner is being re-run, and identifying the tool would
-      # be redundant.
-      return if result.exists?
-
       stream_output { formatter.tool_summary(tool) }
     end
 
@@ -139,10 +135,31 @@ module Reviewer
     def execute_strategy
       # Run the provided strategy
       strategy.new(self).tap do |run_strategy|
-        run_strategy.prepare if run_prepare_step?
-        run_strategy.run
+        run_strategy.run if prepared?(run_strategy)
       end
     end
+
+    # Runs the preparation step when it's due. One that can't be started is the tool's result, since
+    # running the tool would hide it, and it's tried again next time.
+    #
+    # @return [Boolean] false if the preparation couldn't be started
+    def prepared?(run_strategy)
+      return true unless run_prepare_step?
+
+      run_strategy.prepare
+      if result.cannot_execute?
+        @reported_command = prepare_command
+        return false
+      end
+
+      update_last_prepared_at
+      true
+    end
+
+    # The command the result describes: the main one, unless the preparation couldn't be started
+    #
+    # @return [Command] the last command that was tried
+    def reported_command = @reported_command || command
 
     # Determines whether a preparation step should be run before the primary command. If/when the
     #   primary command is a `:prepare` command, then it shouldn't run twice. So it skips what would

@@ -58,7 +58,7 @@ module Reviewer
           refute captured_runner.success?
           assert captured_runner.rerunnable?
           assert_equal 1, result
-          assert_equal Runner::Strategies::Passthrough, captured_runner.strategy
+          assert_equal @strategy, captured_runner.strategy
         end
 
         def test_captured_runner_failure_with_stderr
