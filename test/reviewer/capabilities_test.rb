@@ -41,6 +41,12 @@ module Reviewer
       assert tool[:commands].key?(:format), 'Commands should have :format'
     end
 
+    def test_says_which_tools_accept_files
+      accepts_files = @capabilities.to_h[:tools].to_h { |tool| tool.values_at(:key, :accepts_files) }
+
+      assert_equal [true, false], accepts_files.values_at('file_pattern_tool', 'list')
+    end
+
     def test_tool_key_is_string
       result = @capabilities.to_h
       tool = result[:tools].first

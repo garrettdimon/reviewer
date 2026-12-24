@@ -92,6 +92,7 @@ module Reviewer
         description: tool.description,
         tags: tool.tags,
         skip_in_batch: tool.skip_in_batch?,
+        accepts_files: tool.supports_files?,
         commands: {
           review: tool.reviewable?,
           format: tool.formattable?
