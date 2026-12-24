@@ -96,7 +96,7 @@ module Reviewer
           tool_key: tool.key,
           tool_name: tool.name,
           command_type: runner.command.type,
-          command_string: runner.command.string
+          command_string: runner.reported_command.string
         }
       end
 

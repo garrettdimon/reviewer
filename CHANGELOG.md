@@ -18,7 +18,8 @@
 - Report a tool killed by a signal as failed, with the signal's number plus 128 as its exit status,
   instead of crashing.
 - Report a command that exists but can't be started as failed, with exit status 126, instead of
-  crashing. A `prepare` command that exists but can't be started fails its tool the same way.
+  crashing. A `prepare` command that exists but can't be started fails its tool the same way. JSON
+  then gives it as the tool's `command`.
 - Fail a review that was killed or couldn't be started even when `max_exit_status` is higher, since the
   status isn't the tool's own.
 - Show why Rake aborted when the reason is an error in Rake itself, or when nothing was printed to

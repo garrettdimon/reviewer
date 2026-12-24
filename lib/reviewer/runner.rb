@@ -147,11 +147,19 @@ module Reviewer
       return true unless run_prepare_step?
 
       run_strategy.prepare
-      return false if result.cannot_execute?
+      if result.cannot_execute?
+        @reported_command = prepare_command
+        return false
+      end
 
       update_last_prepared_at
       true
     end
+
+    # The command the result describes: the main one, unless the preparation couldn't be started
+    #
+    # @return [Command] the last command that was tried
+    def reported_command = @reported_command || command
 
     # Determines whether a preparation step should be run before the primary command. If/when the
     #   primary command is a `:prepare` command, then it shouldn't run twice. So it skips what would

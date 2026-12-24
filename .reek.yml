@@ -11,14 +11,12 @@ detectors:
 
   # --- Targeted exclusions: writable attributes ---
 
-  # Mutable command type for re-execution and strategy swappable for
-  # test injection / rerun_via_passthrough.
+  # Mutable command type for re-execution.
   Attribute:
     exclude:
       - 'Reviewer::Arguments::Keywords'    # Tools wired post-construction to break circular dependency
       - 'Reviewer::Command'               # Mutable command type for re-execution
       - 'Reviewer::Configuration'          # Writable for Reviewer.configure block and tests
-      - 'Reviewer::Runner'                # Strategy swappable for test injection
       - 'Reviewer::Shell::Result'          # Shell rescue paths set exit_status when no Process::Status exists
 
   # --- Targeted exclusions: control parameters ---
