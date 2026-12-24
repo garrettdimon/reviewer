@@ -111,6 +111,11 @@ module Reviewer
     # @return [Arguments::Keywords] a collection of the leftover arguments as keywords
     def keywords = @keywords ||= Arguments::Keywords.new(options.arguments)
 
+    # What the caller asked for, with Git keywords already resolved to files
+    #
+    # @return [Hash] the requested tools, tags and keywords, and the requested files
+    def request = { selectors: (keywords.provided + tags.raw.map(&:to_s)).uniq, files: files.to_a }
+
     # Whether the --help flag was passed
     #
     # @return [Boolean] true if help was requested

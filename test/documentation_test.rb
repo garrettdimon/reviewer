@@ -81,7 +81,7 @@ class DocumentationTest < Minitest::Test
 
     refute_nil report, 'Usage must include a valid review JSON report'
     assert_equal 1, report['schema_version']
-    assert_equal %w[schema_version success summary tools], report.keys.sort
+    assert_equal %w[request schema_version success summary tools], report.keys.sort
 
     state_total = report['summary'].values_at('passed', 'failed', 'skipped', 'missing', 'not_run').sum
     assert_equal report.dig('summary', 'total'), state_total

@@ -18,8 +18,15 @@ Some runs that used to pass will now fail. The problem was already there, but Re
 - **Git can't list your files:** `staged`, `unstaged`, `modified` and `untracked` now exit 2 before any
   tool runs. Reviewer used to continue with whatever files were left, or review nothing and exit 0.
 
+Also check anything that reads Reviewer's output:
+
+- **Review JSON has new fields.** Nothing was removed or renamed, and `schema_version` is still 1.
+
 ### Added
 
+- **More detail in review JSON:** each tool gets a `reason` when it didn't run, the `files` its command
+  was given, and how to `install` it when it's missing. The report's `request` has the selectors and
+  files that were asked for.
 - **A guide for CI and coding agents:** how to keep Reviewer's exit status, what a passing run doesn't
   prove, and a script that fails unless specific checks passed.
 

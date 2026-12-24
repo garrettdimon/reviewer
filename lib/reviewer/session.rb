@@ -73,7 +73,7 @@ module Reviewer
     def run_json(command_type, current_tools)
       strategy = runner_strategy(current_tools)
       report = Batch.new(command_type, current_tools, strategy: strategy, context: context).run
-      puts JSON.pretty_generate(report.to_h)
+      puts JSON.pretty_generate(report.to_h(request: arguments.request))
       report.exit_code
     end
 

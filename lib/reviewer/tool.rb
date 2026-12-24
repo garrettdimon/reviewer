@@ -127,6 +127,13 @@ module Reviewer
     # @return [String, nil] the link if it exists, nil otherwise
     def install_link = install_link? ? links.fetch(:install) : nil
 
+    # Returns how to install this tool, preferring a command over a link and ignoring blank ones
+    #
+    # @return [String, nil] the install command or link, or nil if neither is configured
+    def install_hint
+      [(install_command if installable?), install_link].find { |hint| !hint.to_s.strip.empty? }
+    end
+
     # Determines if two tools are equal
     # @param other [Tool] the tool to compare to the current instance
     #
