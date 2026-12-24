@@ -42,7 +42,7 @@ jobs:
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Set up Ruby
-      uses: ruby/setup-ruby@95ef2b042f9d7a56d8268cba8559e2842e2ad01b # v1.321.0
+      uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
       with:
         ruby-version: '3.4'
         bundler-cache: true
@@ -60,7 +60,7 @@ jobs:
     - name: Build gem
       run: gem build reviewer.gemspec
     - name: Push to RubyGems
-      uses: rubygems/release-gem@7f9650160c1a4e7989fdc9855807bdbd421d8b6b # v1.4.1
+      uses: rubygems/release-gem@2654a0fe0dc39725c07fe84d7fe863a084f2424e # v1.5.0
 
   github-release:
     name: GitHub Release
@@ -75,7 +75,7 @@ jobs:
         RELEASE_TAG: ${{ github.ref_name }}
       run: echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
     - name: Create GitHub Release
-      uses: softprops/action-gh-release@e598afbe1493e6b1bafb1f389cabb956eab91231 # v3.0.3
+      uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
       with:
         name: v${{ steps.version.outputs.version }}
         body: |
