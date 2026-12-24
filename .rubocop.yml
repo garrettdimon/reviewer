@@ -1,3 +1,8 @@
+# Keep skipping the folders RuboCop skips by default, such as vendor, where CI installs gems.
+inherit_mode:
+  merge:
+    - Exclude
+
 AllCops:
   TargetRubyVersion: 3.2
   NewCops: enable
