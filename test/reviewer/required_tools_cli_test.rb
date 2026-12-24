@@ -8,6 +8,8 @@ module Reviewer
   class RequiredToolsCLITest < Minitest::Test
     include CLIProject
 
+    parallelize_me!
+
     CONFIG = <<~YAML
       herb:
         name: Herb

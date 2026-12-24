@@ -8,6 +8,8 @@ module Reviewer
   class JSONErrorsCLITest < Minitest::Test
     include CLIProject
 
+    parallelize_me!
+
     WORKING = <<~YAML
       echo:
         commands:

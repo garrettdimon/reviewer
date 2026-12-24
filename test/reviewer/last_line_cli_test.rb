@@ -9,6 +9,8 @@ module Reviewer
   class LastLineCLITest < Minitest::Test
     include CLIProject
 
+    parallelize_me!
+
     CONFIG = <<~YAML
       ruby:
         name: Ruby

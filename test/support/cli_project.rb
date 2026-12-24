@@ -5,6 +5,9 @@ require 'rbconfig'
 require 'tmpdir'
 
 # Runs the real executables in a throwaway project, for behavior that depends on the shell
+#
+# Most of each test is spent waiting for a command, so these classes run their tests side by side.
+# One that stubs `Open3` can't, because every run here goes through it.
 module CLIProject
   EXE_DIRECTORY = File.expand_path('../../exe', __dir__)
 

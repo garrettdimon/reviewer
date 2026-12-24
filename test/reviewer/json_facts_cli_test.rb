@@ -8,6 +8,8 @@ module Reviewer
   class JSONFactsCLITest < Minitest::Test
     include CLIProject
 
+    parallelize_me!
+
     CONFIG = <<~YAML
       ruby:
         tags: [fast]
