@@ -36,6 +36,21 @@ module Reviewer
       }
     end
 
+    # Builds the envelope for a request Reviewer can't honour.
+    # @param code [String] the stable identifier for the problem
+    # @param message [String] what went wrong
+    # @param details [Hash] further fields for the `error` object; nil values are left out
+    # @return [Hash] a schema-versioned error envelope
+    def self.error(code:, message:, **details)
+      {
+        schema_version: SCHEMA_VERSION,
+        state: 'error',
+        error: { code: code, message: message, **details.compact },
+        summary: empty_summary,
+        tools: []
+      }
+    end
+
     attr_reader :results, :duration
 
     def initialize

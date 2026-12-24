@@ -9,6 +9,19 @@ module Reviewer
         @formatter ||= Session::Formatter.new(Output.new)
       end
 
+      def test_text_and_json_describe_the_same_usage_error
+        error = UsageError.new(code: 'unrecognized_selector', problem: 'Unrecognized: lsit', fix: 'Check the name',
+                               suggestions: { 'lsit' => 'list' }, hint: 'A hint')
+
+        text = report(error, json: false).lines(chomp: true).reject(&:empty?)
+        json = JSON.parse(report(error, json: true))
+
+        assert_equal ['Unrecognized: lsit', 'Check the name', "lsit: did you mean 'list'?", 'A hint'], text
+        assert_equal({ 'code' => 'unrecognized_selector', 'message' => 'Unrecognized: lsit. Check the name',
+                       'suggestions' => { 'lsit' => 'list' }, 'hint' => 'A hint' }, json['error'])
+        assert_equal Report.empty_summary.transform_keys(&:to_s), json['summary']
+      end
+
       def test_no_reviewable_files
         out, _err = capture_subprocess_io { formatter.no_reviewable_files(keywords: %w[staged]) }
         assert_match(/no.*staged.*files/i, out)
@@ -20,53 +33,9 @@ module Reviewer
         assert_match(/modified/, out)
       end
 
-      def test_unrecognized_keywords_json_uses_the_error_envelope # rubocop:disable Metrics/AbcSize
-        out, _err = capture_subprocess_io do
-          formatter.unrecognized_keywords_json(['lsit'], 'lsit' => 'list')
-        end
-        parsed = JSON.parse(out)
-
-        assert_equal 1, parsed['schema_version']
-        assert_equal 'error', parsed['state']
-        refute parsed.key?('success')
-        refute parsed.key?('message')
-        assert_equal 'unrecognized_selector', parsed.dig('error', 'code')
-        assert_equal(
-          {
-            'total' => 0, 'passed' => 0, 'failed' => 0, 'skipped' => 0,
-            'missing' => 0, 'not_run' => 0, 'duration' => 0
-          },
-          parsed['summary']
-        )
-        assert_empty parsed['tools']
-      end
-
-      def test_missing_files_option
-        out, _err = capture_subprocess_io { formatter.missing_files_option }
-
-        assert_match(/The --files option requires at least one file or path\./, out)
-      end
-
-      def test_missing_files_option_json_uses_the_error_envelope
-        out, _err = capture_subprocess_io { formatter.missing_files_option_json }
-
-        assert_equal missing_files_payload, JSON.parse(out)
-      end
-
       private
 
-      def missing_files_payload
-        {
-          'schema_version' => 1,
-          'state' => 'error',
-          'error' => {
-            'code' => 'missing_files',
-            'message' => 'The --files option requires at least one file or path.'
-          },
-          'summary' => Report.empty_summary.transform_keys(&:to_s),
-          'tools' => []
-        }
-      end
+      def report(error, json:) = capture_subprocess_io { formatter.usage_error(error, json: json) }.first
     end
   end
 end

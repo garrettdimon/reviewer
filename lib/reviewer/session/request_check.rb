@@ -1,0 +1,69 @@
+# frozen_string_literal: true
+
+module Reviewer
+  class Session
+    # Settles whether a request can be honored before any command runs, including `prepare`.
+    class RequestCheck
+      attr_reader :arguments
+      private :arguments
+
+      # @param arguments [Arguments] the parsed command-line arguments
+      #
+      # @return [RequestCheck]
+      def initialize(arguments)
+        @arguments = arguments
+      end
+
+      # The first problem with the request
+      #
+      # @return [UsageError, nil] what's wrong, or nil when the request can be honored
+      def error
+        return usage_error('missing_files', Session::Formatter::MISSING_FILES_MESSAGE) if arguments.invalid_files_option?
+        return unrecognized_selectors_error if unrecognized_selectors.any?
+
+        missing = arguments.files.missing_base
+        usage_error('missing_base', missing.problem, missing.fix) if missing
+      end
+
+      private
+
+      def usage_error(code, problem, fix = nil) = UsageError.new(code: code, problem: problem, fix: fix)
+
+      # A name Reviewer does not recognize stops the run. Resolving it to the full
+      # batch means reporting success for checks the caller never asked for, and
+      # attributing that success to a tool that never ran.
+      def unrecognized_selectors_error
+        UsageError.new(
+          code: 'unrecognized_selector',
+          problem: "Unrecognized: #{unrecognized_selectors.join(', ')}",
+          suggestions: suggestions,
+          hint: unrecognized_selector_hint
+        )
+      end
+
+      def unrecognized_selector_hint
+        Session::Formatter::BRANCHED_HINT if arguments.files.keywords.include?('branched')
+      end
+
+      # Positional selectors and `-t` values are the same request spelled two ways,
+      # so an unknown name has to fail the same either way. Keywords already track
+      # their own unrecognized set; tags are only checked against the configured
+      # vocabulary, since `-t` accepts nothing else.
+      def unrecognized_selectors
+        @unrecognized_selectors ||= (arguments.keywords.unrecognized + unrecognized_tags).uniq.sort
+      end
+
+      def unrecognized_tags
+        configured = arguments.keywords.configured_tags
+
+        arguments.tags.raw.map(&:to_s).reject { |tag| configured.include?(tag) }
+      end
+
+      def suggestions
+        checker = DidYouMean::SpellChecker.new(dictionary: arguments.keywords.possible)
+
+        unrecognized_selectors.to_h { |name| [name, checker.correct(name).first] }.compact
+      end
+    end
+  end
+end

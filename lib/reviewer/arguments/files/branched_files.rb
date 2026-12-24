@@ -33,9 +33,6 @@ module Reviewer
 
           # @return [String, nil] how to fix it, or git's message for an unexpected error
           def fix = MISSING_MESSAGES.fetch(reason)[1] || detail
-
-          # @return [String] the problem and its fix as one line
-          def message = "#{problem}. #{fix}"
         end
 
         # @!attribute [r] files

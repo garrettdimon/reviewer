@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require_relative 'session/formatter'
+require_relative 'session/request_check'
+require_relative 'session/usage_error'
 
 module Reviewer
   # Run lifecycle with full dependency injection.
@@ -45,20 +47,14 @@ module Reviewer
     def history = context.history
 
     def run_tools(command_type)
-      return reject_invalid_files_option if arguments.invalid_files_option?
-      return reject_unrecognized_selectors if unrecognized_selectors.any?
-      return reject_missing_base if arguments.files.missing_base
+      error = RequestCheck.new(arguments).error
+      return reject(error) if error
 
       json_output? ? run_json(command_type) : run_text(command_type)
     end
 
-    def reject_invalid_files_option = reject_as_usage_error(:missing_files_option)
-
-    def reject_missing_base = reject_as_usage_error(:missing_base, arguments.files.missing_base)
-
-    # Renders a usage error through the formatter's text or JSON form, then returns its status
-    def reject_as_usage_error(formatter_method, *)
-      formatter.public_send(json_output? ? :"#{formatter_method}_json" : formatter_method, *)
+    def reject(error)
+      formatter.usage_error(error, json: json_output?)
       USAGE_ERROR
     end
 
@@ -93,32 +89,6 @@ module Reviewer
       report.exit_code
     end
 
-    # A name Reviewer does not recognize stops the run. Resolving it to the full
-    # batch means reporting success for checks the caller never asked for, and
-    # attributing that success to a tool that never ran.
-    def reject_unrecognized_selectors
-      names = unrecognized_selectors
-      reject_as_usage_error(:unrecognized_keywords, names, build_suggestions(names), unrecognized_selector_hint)
-    end
-
-    def unrecognized_selector_hint
-      Session::Formatter::BRANCHED_HINT if arguments.files.keywords.include?('branched')
-    end
-
-    # Positional selectors and `-t` values are the same request spelled two ways,
-    # so an unknown name has to fail the same either way. Keywords already track
-    # their own unrecognized set; tags are only checked against the configured
-    # vocabulary, since `-t` accepts nothing else.
-    def unrecognized_selectors
-      (arguments.keywords.unrecognized + unrecognized_tags).uniq.sort
-    end
-
-    def unrecognized_tags
-      configured = arguments.keywords.configured_tags
-
-      arguments.tags.raw.map(&:to_s).reject { |tag| configured.include?(tag) }
-    end
-
     def warn_no_matching_tools
       formatter.no_matching_tools(
         requested: arguments.keywords.provided + arguments.tags.to_a,
@@ -142,16 +112,6 @@ module Reviewer
     def emit_json_early_exit(message)
       puts JSON.pretty_generate(Report.empty(message: message))
       0
-    end
-
-    def build_suggestions(unrecognized)
-      possible = arguments.keywords.possible
-      checker = DidYouMean::SpellChecker.new(dictionary: possible)
-
-      unrecognized.each_with_object({}) do |keyword, map|
-        corrections = checker.correct(keyword)
-        map[keyword] = corrections.first if corrections.any?
-      end
     end
 
     # Returns true if failed keyword is present with nothing to re-run (caller should return early)
