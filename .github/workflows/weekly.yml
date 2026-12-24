@@ -1,0 +1,13 @@
+# Runs CI on main so newly published advisories show up before they fail an unrelated pull request.
+# GitHub turns off scheduled workflows after 60 quiet days, so this stays apart from CI itself.
+name: Weekly
+
+on:
+  schedule:
+    - cron: '17 14 * * 1'
+  workflow_dispatch:
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/main.yml
