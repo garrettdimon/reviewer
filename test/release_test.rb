@@ -132,7 +132,7 @@ class ReleaseTest < Minitest::Test
 
     Dir['.github/workflows/*.yml'].each do |path|
       YAML.load_file(path).fetch('jobs').each_value do |job|
-        job.fetch('steps').filter_map { |step| step['uses'] }.each do |action|
+        job.fetch('steps') { [] }.filter_map { |step| step['uses'] }.each do |action|
           name, revision = action.split('@', 2)
           next unless supported_revisions.key?(name)
 
