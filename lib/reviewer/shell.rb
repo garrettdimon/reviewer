@@ -11,6 +11,11 @@ module Reviewer
   class Shell
     extend Forwardable
 
+    # Lines that can wait to be shown before the command has to wait too, so output doesn't queue up
+    # without limit while the stream is paused
+    LINES_AHEAD = 100_000
+    private_constant :LINES_AHEAD
+
     attr_reader :timer, :result, :captured_results
 
     def_delegators :@result, :exit_status
@@ -34,22 +39,13 @@ module Reviewer
     # @return [Result] the captured result including stdout and exit status
     def direct(command)
       command = String(command)
-      buffer = +''
 
       reader, _writer, pid = start(command) { PTY.spawn(command) }
       return result unless pid
 
-      begin
-        reader.each_line do |line|
-          @stream.print line
-          buffer << line
-        end
-      rescue Errno::EIO
-        # Expected when child process exits before all output is read
-      end
-
+      output = stream(reader)
       _, status = Process.waitpid2(pid)
-      @result = Result.new(buffer, nil, status)
+      @result = Result.new(output, nil, status)
     end
 
     # Captures and times the preparation command execution
@@ -65,6 +61,34 @@ module Reviewer
     def capture_main(command) = timer.record_main { capture_results(command) }
 
     private
+
+    # Shows output as it arrives while reading on a separate thread, so a stream that's waiting on a
+    # pager doesn't hold up reading. macOS throws away what's unread shortly after a command exits.
+    def stream(reader)
+      output = +''
+      lines = SizedQueue.new(LINES_AHEAD)
+      reading = Thread.new do
+        Thread.current.report_on_exception = false # Joining raises it here instead
+        read_lines(reader, lines)
+      end
+
+      while (line = lines.pop)
+        @stream.print line
+        output << line
+      end
+      reading.join
+      output
+    ensure
+      reading&.kill
+    end
+
+    def read_lines(reader, lines)
+      reader.each_line { |line| lines << line }
+    rescue Errno::EIO
+      # Expected when child process exits before all output is read
+    ensure
+      lines.close
+    end
 
     # Open3.capture3 returns stdout, stderr, and status separately. Keeping them
     # separate matters for FailedFiles, which merges the streams intentionally
