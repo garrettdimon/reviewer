@@ -127,7 +127,7 @@ class ReleaseTest < Minitest::Test
   def test_workflows_use_supported_node_24_actions
     supported_revisions = {
       'actions/checkout' => '3d3c42e5aac5ba805825da76410c181273ba90b1', # v7.0.1
-      'softprops/action-gh-release' => 'e598afbe1493e6b1bafb1f389cabb956eab91231' # v3.0.3
+      'softprops/action-gh-release' => 'b8fc24e13ab96efed5a0dd7ec0e96411a26065e3' # v3.1.0
     }
 
     Dir['.github/workflows/*.yml'].each do |path|
