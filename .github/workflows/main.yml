@@ -28,6 +28,20 @@ jobs:
     - name: Run security audit
       run: bundle exec bundle-audit check
 
+  rubocop:
+    name: RuboCop
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Set up Ruby
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: '3.4'
+        bundler-cache: true
+    - name: Run RuboCop
+      run: bundle exec rubocop
+
   test:
     name: Test (Ruby ${{ matrix.ruby }})
     strategy:
