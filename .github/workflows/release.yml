@@ -11,7 +11,10 @@ jobs:
   validate:
     name: Validate
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
+      actions: read
+      checks: read
       contents: read
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,10 +27,35 @@ jobs:
         git fetch origin main
         if ! git merge-base --is-ancestor "$TAG_COMMIT" origin/main; then
           echo "::error::Release tags must point to a commit on the main branch."
-          echo "::error::This ensures the code has passed CI before release."
           exit 1
         fi
         echo "Tag points to commit on main branch"
+    - name: Verify CI passed on the tagged commit
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        commit=$(git rev-parse "$GITHUB_SHA^{commit}")
+
+        # Only CI's own run for a push to main counts. It can take a moment to start.
+        for _ in {1..12}; do
+          run=$(gh run list --workflow main.yml --branch main --event push --commit "$commit" \
+            --limit 1 --json databaseId --jq '.[0].databaseId // empty') || true
+          if [ -n "$run" ]; then break; fi
+          sleep 15
+        done
+        if [ -z "$run" ]; then
+          echo "::error::Couldn't find a CI run on main for $commit."
+          echo "::error::If GitHub returned an error above, rerun this job. Otherwise tag the last commit of a push to main."
+          exit 1
+        fi
+
+        # Waits for CI to finish if it's still running
+        if ! gh run watch "$run" --exit-status --interval 15 > /dev/null; then
+          echo "::error::CI didn't pass on $commit: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"
+          echo "::error::If it did pass, or passes when you rerun it, rerun this job."
+          exit 1
+        fi
+        echo "CI passed on $commit"
 
   publish:
     name: Publish
