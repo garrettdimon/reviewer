@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-if ENV['COVERAGE'] || ENV['CI']
+# SimpleCov needs Ruby 3.3 (see the Gemfile)
+if (ENV.key?('COVERAGE') || ENV.key?('CI')) && RUBY_VERSION >= '3.3'
   require 'simplecov'
-  require 'simplecov_json_formatter'
 
   SimpleCov.print_error_status = false
   SimpleCov.start do

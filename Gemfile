@@ -10,6 +10,11 @@ gem 'rake', '~> 13.2'
 # Security auditing - always run in CI
 gem 'bundler-audit'
 
+# Coverage. The version with its security fixes needs Ruby 3.3, so Ruby 3.2 runs the tests without it.
+install_if -> { RUBY_VERSION >= '3.3' } do
+  gem 'simplecov', '~> 1.3.3'
+end
+
 # Reviewer's own quality gate. Installed by default so a fresh clone can run
 # everything a pull request is expected to pass.
 gem 'racc' # Ruby 3.4+ requires explicit racc (no longer a default gem)
