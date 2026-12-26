@@ -131,11 +131,32 @@ module Reviewer
 
     def test_direct_reports_an_error_while_reading
       reader = StringIO.new
-      reader.define_singleton_method(:each_line) { raise IOError, 'closed stream' }
+      reader.define_singleton_method(:readpartial) { |*| raise IOError, 'closed stream' }
 
       PTY.stub(:spawn, [reader, StringIO.new, 0]) do
         assert_raises(IOError) { Shell.new(stream: StringIO.new).direct('ls') }
       end
+    end
+
+    def test_direct_keeps_a_last_line_without_a_line_break
+      stream = StringIO.new
+      shell = Shell.new(stream: stream)
+      shell.direct("printf 'first\\na.rb:1: bad'; sleep 0.1; exit 1")
+
+      assert_equal "first\r\na.rb:1: bad", shell.result.stdout
+      assert_equal shell.result.stdout, stream.string
+    end
+
+    # Pieces can end anywhere, even inside a character
+    def test_direct_keeps_the_last_line_when_linux_ends_the_output_with_an_error
+      pieces = ['fir', "st\n\xE2", "\x9A\xA0 a.rb:1: bad"]
+      reader = Object.new
+      reader.define_singleton_method(:readpartial) { |*| pieces.shift&.b || raise(Errno::EIO) }
+      shell = Shell.new(stream: StringIO.new)
+
+      PTY.stub(:spawn, [reader, nil, Process.spawn('true')]) { shell.direct('ls') }
+
+      assert_equal "first\n\u26A0 a.rb:1: bad", shell.result.stdout
     end
 
     def test_direct_runs_the_command_once_without_a_terminal

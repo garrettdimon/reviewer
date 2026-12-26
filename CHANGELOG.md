@@ -148,6 +148,7 @@ Also check anything that reads Reviewer's output:
   results of the tools that passed and everything you could scroll back to.
 - On macOS, paging through one tool's long output, as with `rvw tests | less`, no longer cuts off the last
   lines.
+- On Linux, running one tool no longer drops its last line when that line doesn't end with a line break.
 - `--format summary` shows what a failed tool wrote to standard error.
 - A tool reported as not installed keeps anything its command printed, in text and JSON.
 - Rake's own errors are shown, such as a task that doesn't exist, along with anything printed after them.
