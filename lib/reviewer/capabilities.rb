@@ -30,7 +30,7 @@ module Reviewer
       'untracked' => 'New files not yet tracked',
       'branched' => 'Every file that differs from origin/HEAD since this work split from it, ' \
                     'including uncommitted and new files',
-      'failed' => 'Tools whose last executed review failed and have not passed since'
+      'failed' => "Tools with a failure that hasn't passed since"
     }.freeze
 
     KEYWORDS = Arguments::Keywords::RESERVED.to_h do |keyword|

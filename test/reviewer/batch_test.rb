@@ -181,8 +181,9 @@ module Reviewer
     end
 
     def test_command_includes_stored_failed_files
-      @history.set(:file_targeting_list, :last_failed_files, ['lib/reviewer/batch.rb'])
-      @history.set(:file_targeting_list, :last_status, :failed)
+      @history.update(:file_targeting_list, last_status: :failed, last_failed_files: ['lib/reviewer/batch.rb'],
+                                            recorded_files: ['lib/reviewer/batch.rb'],
+                                            outstanding: ['lib/reviewer/batch.rb'])
 
       arguments = Arguments.new(%w[failed])
       context = Context.new(arguments: arguments, output: Output.new, history: @history)

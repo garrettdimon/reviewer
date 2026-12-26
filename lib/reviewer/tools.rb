@@ -67,11 +67,11 @@ module Reviewer
       (specified + tagged + failed).uniq
     end
 
-    # Returns tools whose last executed review failed and have not passed since
+    # Returns tools with a failure that hasn't passed since
     #
-    # @return [Array<Tool>] tools with :last_status of :failed in history
+    # @return [Array<Tool>] tools with a recorded failure
     def failed_from_history
-      all.select { |tool| @history.get(tool.key, :last_status) == :failed }
+      all.select { |tool| tool.failure_record.failed? }
     end
 
     private

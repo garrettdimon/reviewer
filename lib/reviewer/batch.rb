@@ -58,12 +58,14 @@ module Reviewer
     # Runs a single tool and records its result in the report.
     # @return [Runner::Result] the recorded result
     def run_tool(tool)
+      began_at = Time.now.to_f
       runner = Runner.new(tool, command_type, strategy, context: context)
       runner.run
+      runner = runner.finish_retry
 
       result = runner.to_result
       @report.add(result)
-      tool.record_run(result, keep_files: runner.result.cannot_execute?)
+      tool.record_run(result, seed: runner.command.used_seed, started: !runner.result.cannot_execute?, began_at: began_at)
 
       result
     end

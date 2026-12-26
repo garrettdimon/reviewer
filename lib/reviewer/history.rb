@@ -17,14 +17,19 @@ module Reviewer
     UNUSABLE = [PStore::Error, Psych::Exception, SystemCallError, IOError].freeze
 
     PATHS = ->(value) { value.is_a?(Array) && value.all? { |path| path.is_a?(String) && !path.include?("\0") } }
-    private_constant :PATHS
+    PATHS_OR_EVERYTHING = ->(value) { value == :everything || PATHS.call(value) }
+    private_constant :PATHS, :PATHS_OR_EVERYTHING
 
     # Checks for the values Reviewer saves, since the file can be edited or damaged. The seed becomes
     # part of a shell command, so nothing but a whole number is accepted.
     VALID = {
       last_status: ->(value) { %i[passed failed].include?(value) },
       last_failed_files: PATHS,
+      recorded_files: PATHS,
+      last_requested: PATHS_OR_EVERYTHING,
+      outstanding: PATHS_OR_EVERYTHING,
       last_seed: ->(value) { value.is_a?(Integer) },
+      last_began_at: ->(value) { value.is_a?(Numeric) },
       last_prepared_at: ->(value) { value.is_a?(String) && (value.empty? || date?(value)) }
     }.freeze
 

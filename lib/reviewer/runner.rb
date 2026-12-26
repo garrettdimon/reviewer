@@ -27,10 +27,13 @@ module Reviewer
     # @param command_type [Symbol] the key for the type of command to run
     # @param strategy [Runner::Strategies] how to execute and handle the results of the command
     # @param context [Context] the shared runtime dependencies (arguments, output, history)
+    # @param remaining_files [Array<String>, nil] what a retry still has to check, now that its first
+    #   files passed. The tool is already prepared.
     #
     # @return [self]
-    def initialize(tool, command_type, strategy = Strategies::Captured, context:)
-      @command = Command.new(tool, command_type, context: context)
+    def initialize(tool, command_type, strategy = Strategies::Captured, context:, remaining_files: nil)
+      @command = Command.new(tool, command_type, context: context, files: remaining_files)
+      @prepared = !remaining_files.nil?
       @strategy = strategy
       @shell = Shell.new(stream: context.output.printer.stream)
       @context = context
@@ -109,6 +112,17 @@ module Reviewer
       FailedFiles.new(stdout, stderr).to_a
     end
 
+    # Runs what a retry still has to check after this passed, whose result is then the tool's result
+    #
+    # @return [Runner] the finished runner to report, which is this one when nothing's left to check
+    def finish_retry
+      remaining = command.remaining_files
+      return self if remaining.nil? || failure?
+
+      stream_output { formatter.checking_the_rest }
+      Runner.new(tool, command.type, strategy, context: @context, remaining_files: remaining).tap(&:run)
+    end
+
     # Prints the tool name and description to the console as a frame of reference.
     # Only displays in streaming mode; non-streaming strategies handle their own output.
     #
@@ -154,7 +168,7 @@ module Reviewer
     #   be a superfluous run of the preparation.
     #
     # @return [Boolean] true the primary command is not prepare and the tool needs to be prepare
-    def run_prepare_step? = command.type != :prepare && tool.prepare?
+    def run_prepare_step? = command.type != :prepare && !@prepared && tool.prepare?
 
     # Creates_an instance of the prepare command for a tool
     #

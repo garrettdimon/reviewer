@@ -13,7 +13,7 @@ module Reviewer
       FOR_FILES = %w[staged unstaged modified untracked branched].freeze
 
       # Keywords that select tools rather than files. `failed` reads `last_status` from history via
-      # `Tools#failed_from_history`; the per-tool file scope comes from `Command#stored_failed_files`.
+      # `Tools#failed_from_history`; the per-tool file scope comes from `Tool::Retry`.
       FOR_TOOLS = %w[failed].freeze
 
       RESERVED = (FOR_FILES + FOR_TOOLS).freeze
