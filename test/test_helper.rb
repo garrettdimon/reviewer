@@ -1,20 +1,14 @@
 # frozen_string_literal: true
 
-if ENV['COVERAGE'] || ENV['CI']
+# SimpleCov needs Ruby 3.3 (see the Gemfile)
+if (ENV.key?('COVERAGE') || ENV.key?('CI')) && RUBY_VERSION >= '3.3'
   require 'simplecov'
-  require 'simplecov_json_formatter'
 
   SimpleCov.print_error_status = false
   SimpleCov.start do
     enable_coverage :branch
     minimum_coverage 90
   end
-
-  formatters = [
-    SimpleCov::Formatter::JSONFormatter,
-    SimpleCov::Formatter::HTMLFormatter
-  ]
-  SimpleCov.formatters = SimpleCov::Formatter::MultiFormatter.new(formatters)
 end
 
 # The project's docs, fixtures and captured output are UTF-8, so the suite reads text as UTF-8
