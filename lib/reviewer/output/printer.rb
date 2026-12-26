@@ -88,8 +88,7 @@ module Reviewer
 
       # Whether the output stream is a TTY (interactive terminal)
       # @return [Boolean] true if the stream supports ANSI styling
-      def tty? = stream.tty?
-      alias style_enabled? tty?
+      def style_enabled? = stream.tty?
 
       private
 

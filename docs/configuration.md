@@ -162,6 +162,17 @@ Flags apply only to review commands. A one-character key becomes a short flag su
 keys become long flags such as `--verbose`. Empty values produce a switch, and values containing
 spaces are quoted.
 
+## Tools that wait for input
+
+Reviewer gives every tool empty input, so a prompt or a breakpoint such as `binding.irb` ends instead of
+waiting. Run the tool with its own command when you need to type.
+
+Remove `debugger` lines before a review. Without input, Ruby's debugger can end a script early with exit
+status 0, and Reviewer can't tell that from a pass.
+
+A tool that opens a pager can still wait, because a pager reads the terminal itself. Turn the pager off in
+the tool's command, as with `brakeman --no-pager`, or use `rvw --json`.
+
 ## Links and failure guidance
 
 ```yaml

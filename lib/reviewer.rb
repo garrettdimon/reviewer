@@ -48,20 +48,12 @@ module Reviewer
     #   commands that are not disabled to have an entry for the `review` command.
     #
     # @return [void] Prints output to the console
-    def review
-      handle_early_exits { exit build_session.review }
-    rescue *USAGE_ERROR_CODES.keys => e
-      reject_usage_error(e)
-    end
+    def review = run { exit build_session.review }
 
     # Runs the `format` command for the specified tools/files for which it is configured.
     #
     # @return [void] Prints output to the console
-    def format
-      handle_early_exits { exit build_session.format }
-    rescue *USAGE_ERROR_CODES.keys => e
-      reject_usage_error(e)
-    end
+    def format = run { exit build_session.format }
 
     # The collection of arguments that were passed via the command line.
     #
@@ -106,6 +98,15 @@ module Reviewer
     def configure = yield(configuration)
 
     private
+
+    def run(&)
+      handle_early_exits(&)
+    rescue *USAGE_ERROR_CODES.keys => e
+      reject_usage_error(e)
+    rescue Interrupt
+      warn "\nInterrupted"
+      exit Shell::Result::EXIT_STATUS_CODES[:terminated] # What shells use for a command stopped with Ctrl-C
+    end
 
     def handle_early_exits
       return show_help if arguments.help?

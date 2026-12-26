@@ -169,9 +169,6 @@ module Reviewer
         #
         # @return [void]
         def show_command_output
-          # If there's a failure, clear the successful command output to focus on the issues
-          runner.output.clear
-
           # Show the exit status and failed command
           runner.formatter.failure("Exit Status #{runner.exit_status}", command: runner.command)
 

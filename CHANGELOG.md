@@ -23,6 +23,11 @@ failure, the tools after it don't run.
   includes running outside a repository, and `modified` before the first commit.
 - **A tool already has a `required` key:** it's now a setting, and must be `true` or `false`. Reviewer
   used to ignore it.
+- **A tool asks a question or stops at a breakpoint:** it now gets no answer and ends. Running one tool used to
+  hang there. Run it with its own command when you need to type, and remove `debugger` lines first: without
+  input, Ruby's debugger can end a script early with exit status 0, which counts as a pass. `npx` installs a
+  missing package without asking, as it already did when running several tools; use `npx --no-install` to
+  prevent that.
 
 Also check anything that reads Reviewer's output:
 
@@ -59,6 +64,8 @@ Also check anything that reads Reviewer's output:
 
 **Crashes**
 
+- Running one tool, or using `--raw`, works when no terminal is available, such as in a sandbox that
+  doesn't allow one.
 - A tool killed by a signal is reported as failed. Its `exit_status` is 128 plus the signal's number.
 - A command that exists but can't be started, such as a script that isn't executable, is reported as
   failed, and its `exit_status` is 126. The same goes for a tool's `prepare` command, which JSON then shows as
@@ -68,9 +75,12 @@ Also check anything that reads Reviewer's output:
 - Blank `env`, `flags`, `links` and `tags` settings are accepted, and so are `tags` written as one word or
   mixed with numbers.
 - Non-ASCII file names work in `-f` with `--json` under a locale such as `LC_ALL=C`.
+- Stopping a run with Ctrl-C no longer prints a backtrace. It ends with `Interrupted` and exit status 130.
 
 **Missing output**
 
+- When a tool fails, nothing on the screen is erased. The terminal used to be cleared first, which removed the
+  results of the tools that passed and everything you could scroll back to.
 - On macOS, paging through one tool's long output, as with `rvw tests | less`, no longer cuts off the last
   lines.
 - `--format summary` shows what a failed tool wrote to standard error.

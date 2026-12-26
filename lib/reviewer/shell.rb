@@ -33,14 +33,14 @@ module Reviewer
 
     # Run a command via PTY, streaming output in real-time while capturing it for later use
     # (e.g. failed file extraction). PTY allocates a pseudo-terminal so the child process
-    # preserves ANSI colors and interactive behavior.
+    # preserves ANSI colors. When there isn't one, output goes through a pipe.
     # @param command [String] the command to run
     #
     # @return [Result] the captured result including stdout and exit status
     def direct(command)
       command = String(command)
 
-      reader, _writer, pid = start(command) { PTY.spawn(command) }
+      reader, _writer, pid = start(command) { spawn(command) }
       return result unless pid
 
       output = stream(reader)
@@ -61,6 +61,23 @@ module Reviewer
     def capture_main(command) = timer.record_main { capture_results(command) }
 
     private
+
+    # The command's input is empty, because nothing typed here would reach it and it would wait forever.
+    #
+    # Ruby raises a RuntimeError, before running anything, when a sandbox doesn't allow a terminal or
+    # the system has none left
+    def spawn(command)
+      PTY.spawn(command, in: File::NULL)
+    rescue RuntimeError
+      spawn_without_terminal(command)
+    end
+
+    def spawn_without_terminal(command)
+      reader, writer = IO.pipe
+      [reader, nil, Process.spawn(command, in: File::NULL, %i[out err] => writer)]
+    ensure
+      writer&.close
+    end
 
     # Shows output as it arrives while reading on a separate thread, so a stream that's waiting on a
     # pager doesn't hold up reading. macOS throws away what's unread shortly after a command exits.

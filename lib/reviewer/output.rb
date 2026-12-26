@@ -36,12 +36,6 @@ module Reviewer
 
     # === Primitives ===
 
-    # Clears the terminal screen (no-op when output is not a TTY)
-    # @return [void]
-    def clear
-      system('clear') if printer.tty?
-    end
-
     # Prints a blank line
     # @return [void]
     def newline = printer.puts(:default, '')
