@@ -9,12 +9,6 @@ if (ENV.key?('COVERAGE') || ENV.key?('CI')) && RUBY_VERSION >= '3.3'
     enable_coverage :branch
     minimum_coverage 90
   end
-
-  formatters = [
-    SimpleCov::Formatter::JSONFormatter,
-    SimpleCov::Formatter::HTMLFormatter
-  ]
-  SimpleCov.formatters = SimpleCov::Formatter::MultiFormatter.new(formatters)
 end
 
 # The project's docs, fixtures and captured output are UTF-8, so the suite reads text as UTF-8
