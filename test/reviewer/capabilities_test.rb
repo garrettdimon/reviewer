@@ -41,6 +41,16 @@ module Reviewer
       assert tool[:commands].key?(:format), 'Commands should have :format'
     end
 
+    def test_says_which_tools_are_required
+      config = { required: true, commands: { review: 'ls' } }
+      tools = { audit: config, lint: config.except(:required) }.map { |key, settings| Tool.new(key, config: settings, history: nil) }
+      collection = Struct.new(:all).new(tools)
+
+      required = Capabilities.new(tools: collection).to_h[:tools].map { |tool| tool[:required] }
+
+      assert_equal [true, false], required
+    end
+
     def test_says_which_tools_accept_files
       accepts_files = @capabilities.to_h[:tools].to_h { |tool| tool.values_at(:key, :accepts_files) }
 

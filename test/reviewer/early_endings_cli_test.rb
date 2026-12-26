@@ -19,6 +19,8 @@ module Reviewer
         tags: [slow]
         commands:
           review: echo
+        files:
+          pattern: '*.rb'
     YAML
 
     def test_nothing_to_retry_before_the_first_run
@@ -39,10 +41,29 @@ module Reviewer
       end
     end
 
+    # Without a tag, there's nothing more useful to say
     def test_no_matching_tools
+      with_project("manual:\n  skip_in_batch: true\n  commands:\n    review: echo\n") do |directory|
+        assert_ends_early 'No matching tools found', directory
+        assert_match(/Available: manual/, rvw(directory).stdout)
+      end
+    end
+
+    def test_a_tag_that_matches_only_tools_that_have_to_be_named
+      with_project(CONFIG, files: { 'a.rb' => '' }) do |directory|
+        {
+          %w[-t slow] => 'rvw manual', %w[slow] => 'rvw manual', %w[failed -t slow] => 'rvw manual',
+          %w[-t slow -f a.rb] => 'rvw manual -f a.rb' # Without the file, the command would check more
+        }.each do |arguments, command|
+          assert_ends_early "Matching tools run only when named: #{command}", directory, *arguments
+        end
+        assert_equal 2, rvw(directory, '-t', 'unknown').exit_status
+      end
+    end
+
+    def test_a_tag_whose_tools_do_not_have_the_command
       with_project(CONFIG) do |directory|
-        assert_ends_early 'No matching tools found', directory, 'slow'
-        assert_match(/Requested: slow\nAvailable: passing, manual/, rvw(directory, 'slow').stdout)
+        assert_includes fmt(directory, '-t', 'slow').stdout, 'No tools support the requested format command'
       end
     end
 

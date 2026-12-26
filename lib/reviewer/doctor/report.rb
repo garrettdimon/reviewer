@@ -28,7 +28,7 @@ module Reviewer
       end
 
       ConfiguredTool = Struct.new(
-        :key, :name, :skip_in_batch, :commands, :files, :source,
+        :key, :name, :skip_in_batch, :required, :commands, :files, :source,
         keyword_init: true
       ) do
         def to_h
@@ -36,6 +36,7 @@ module Reviewer
             key: key,
             name: name,
             skip_in_batch: skip_in_batch,
+            required: required,
             commands: commands,
             source: source
           }
@@ -102,15 +103,8 @@ module Reviewer
         @configuration_state = state
       end
 
-      def add_configured_tool(key:, name:, skip_in_batch:, commands:, files:, source:)
-        configured_tools << ConfiguredTool.new(
-          key: key,
-          name: name,
-          skip_in_batch: skip_in_batch,
-          commands: commands,
-          files: files,
-          source: source
-        )
+      def add_configured_tool(**attributes)
+        configured_tools << ConfiguredTool.new(**attributes)
       end
 
       def add_discovery(key:, name:, observations:)

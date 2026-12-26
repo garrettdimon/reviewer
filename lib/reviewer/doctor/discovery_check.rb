@@ -12,7 +12,8 @@ module Reviewer
       def initialize(report, project_dir, configured_keys:)
         @report = report
         @project_dir = Pathname(project_dir)
-        @configured_keys = configured_keys.map(&:to_sym)
+        # A project can name a tool `bundle-audit` where the catalog has `bundle_audit`
+        @configured_keys = configured_keys.map { |key| key.to_s.tr('-', '_').to_sym }
       end
 
       def check

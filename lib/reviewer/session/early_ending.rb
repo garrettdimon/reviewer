@@ -48,9 +48,9 @@ module Reviewer
       def find_message
         return nothing_to_retry_message if nothing_to_retry?
         return "No reviewable #{file_keywords.join(', ')} files found" if no_files?
-        return NO_TOOLS if no_tools?
+        return no_tools_message if current_tools.empty?
 
-        "No tools support the requested #{command_type} command" if no_commands?
+        no_command_message if current_tools.none? { |tool| tool.command?(command_type) }
       end
 
       def arguments = context.arguments
@@ -74,8 +74,26 @@ module Reviewer
       end
 
       def no_files? = file_keywords.any? && arguments.files.to_a.empty?
-      def no_tools? = current_tools.empty?
-      def no_commands? = current_tools.none? { |tool| tool.command?(command_type) }
+      def no_command_message = "No tools support the requested #{command_type} command"
+
+      # A tag never selects a tool with `skip_in_batch`, so this gives the command that does
+      def no_tools_message
+        named = tools.tagged_only_by_name
+        return NO_TOOLS if named.empty?
+
+        runnable = named.select { |tool| tool.command?(command_type) }
+        return no_command_message if runnable.empty?
+
+        "Matching tools run only when named: #{command_for(runnable)}"
+      end
+
+      # Keeps the requested files, because without them the command would cover more
+      def command_for(runnable)
+        program = command_type == :format ? 'fmt' : 'rvw'
+        keys = runnable.map { |tool| tool.key.to_s }
+        paths = arguments.files.provided
+        [program, *keys, *file_keywords, *(['-f', paths.join(',')] if paths.any?)].shelljoin
+      end
     end
   end
 end

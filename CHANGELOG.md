@@ -83,6 +83,8 @@ Also check anything that reads Reviewer's output:
   given, or has a line number such as `test/a_test.rb:10`, the run says `Not a file:` before its result, and JSON
   lists it in the request's `not_files`. The other files are still checked, and the exit status doesn't change. Such a
   path used to be ignored without a word.
+- **Required tools are marked:** `rvw doctor` says which tools are `required`, and its JSON and `--capabilities`
+  include `required` for every tool.
 - **A guide for CI and coding agents:** how to keep Reviewer's exit status, what a passing run doesn't
   prove, and a script that fails unless specific checks passed.
 
@@ -110,6 +112,10 @@ Also check anything that reads Reviewer's output:
   to be skipped, so the run could pass without checking anything. Path patterns also match when the project is
   reached through a symbolic link.
 - `skip_in_batch: "false"`, with quotes, no longer turns a tool off.
+- When a tag matches only tools with `skip_in_batch: true`, the message gives the command that runs them, such as
+  `rvw bundle-audit`. It used to say that no tools matched. The run still does nothing and exits 0.
+- `rvw doctor` no longer suggests a tool you've already configured under a name such as `bundle-audit`, where its
+  own list has `bundle_audit`.
 - A `prepare` command is no longer given the files you ask for, which could change what a command such as
   `yarn install` does.
 - When a `prepare` command removes every file you asked for, the tool still gets only those files. `fmt -f` could

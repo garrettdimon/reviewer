@@ -47,6 +47,15 @@ module Reviewer
         assert_includes report.discoveries.map(&:key), :prettier
       end
 
+      def test_hyphens_and_underscores_name_the_same_tool
+        Dir.mktmpdir do |directory|
+          File.write(File.join(directory, 'Gemfile.lock'), "GEM\n  specs:\n    bundler-audit (0.9.2)\n")
+
+          assert_includes run_check(Pathname(directory)).discoveries.map(&:key), :bundle_audit
+          assert_empty run_check(Pathname(directory), configured_keys: [:'bundle-audit']).discoveries
+        end
+      end
+
       def test_retains_filesystem_discoveries_when_package_json_is_invalid
         report = run_check(FIXTURES.join('invalid_package_project'))
         eslint = report.discoveries.find { |discovery| discovery.key == :eslint }

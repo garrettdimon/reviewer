@@ -89,6 +89,7 @@ module Reviewer
           key: :tests,
           name: 'Minitest',
           skip_in_batch: false,
+          required: true,
           commands: { review: 'bundle exec rake test' },
           files: { pattern: '*_test.rb' },
           source: { path: '.reviewer.yml', location: 'tests' }
@@ -98,6 +99,7 @@ module Reviewer
         assert_equal :tests, tool[:key]
         assert_equal 'bundle exec rake test', tool[:commands][:review]
         assert_equal({ pattern: '*_test.rb' }, tool[:files])
+        assert_equal [false, true], tool.values_at(:skip_in_batch, :required)
       end
 
       def test_serializes_discoveries

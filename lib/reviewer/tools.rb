@@ -55,6 +55,13 @@ module Reviewer
       enabled.select { |tool| tagged?(tool) }
     end
 
+    # Provides the tools a requested tag leaves out because they run only when named
+    #
+    # @return [Array<Tool>] the tools with a requested tag that are excluded from the batch
+    def tagged_only_by_name
+      all.select { |tool| tool.skip_in_batch? && tags.intersect?(tool.tags) }
+    end
+
     # Uses the full context of a run to provide the filtered subset of tools to use. It takes into
     # consideration: tagged tools, explicitly-specified tools, failed tools, configuration
     # (enabled/disabled), and any other relevant details that should influence whether a specific

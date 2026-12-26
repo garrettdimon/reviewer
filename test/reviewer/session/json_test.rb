@@ -45,7 +45,7 @@ module Reviewer
 
       output, = capture_subprocess_io { assert_equal 0, build_session(arguments: arguments, tools: tools).review }
 
-      assert_equal empty_payload('No matching tools found'), JSON.parse(output)
+      assert_equal empty_payload('Matching tools run only when named: rvw disabled_tool'), JSON.parse(output)
     end
 
     def test_json_reports_when_selected_tools_do_not_support_the_command

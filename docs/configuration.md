@@ -18,7 +18,8 @@ after the first executed failure, while a missing executable is reported and the
 when the tool is `required`.
 
 Set `skip_in_batch: true` to exclude a tool from bare `rvw` while keeping it available by an
-explicit tool key. Tags select enabled tools that share a configured category.
+explicit tool key. Tags select enabled tools that share a configured category. When only excluded tools have
+the tag, nothing runs, the exit status is 0, and the result gives the command that names them.
 
 ```yaml
 brakeman:
