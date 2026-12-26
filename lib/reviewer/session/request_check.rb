@@ -4,15 +4,17 @@ module Reviewer
   class Session
     # Settles whether a request can be honored before any command runs, including `prepare`.
     class RequestCheck
-      attr_reader :command_type, :arguments
-      private :command_type, :arguments
+      attr_reader :command_type, :arguments, :history
+      private :command_type, :arguments, :history
 
       # @param command_type [Symbol] the requested command (:review or :format)
       # @param arguments [Arguments] the parsed command-line arguments
+      # @param history [History] what earlier runs recorded, which `failed` depends on
       #
       # @return [RequestCheck]
-      def initialize(command_type, arguments:)
+      def initialize(command_type, arguments:, history:)
         @command_type = command_type
+        @history = history
         @arguments = arguments
       end
 
@@ -24,10 +26,17 @@ module Reviewer
         return usage_error('missing_tags', Session::Formatter::MISSING_TAGS_MESSAGE) if arguments.invalid_tags_option?
         return unrecognized_selectors_error if unrecognized_selectors.any?
 
-        unlisted_files_error(arguments.files)
+        unlisted_files_error(arguments.files) || history_error
       end
 
       private
+
+      # A failure could be missing from a file that can't be read or saved, so a retry could pass
+      # without checking it
+      def history_error
+        problem = history.find_problem if arguments.keywords.failed?
+        usage_error('history_error', problem.to_s, "To retry failures, #{problem.fix}, then run `rvw`") if problem
+      end
 
       def usage_error(code, problem, fix = nil) = UsageError.new(code: code, problem: problem, fix: fix)
 

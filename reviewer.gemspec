@@ -39,7 +39,7 @@ Gem::Specification.new do |spec|
   spec.require_paths = ['lib']
 
   spec.add_dependency 'benchmark', '~> 0.5'
-  spec.add_dependency 'pstore', '~> 0.2'
+  spec.add_dependency 'pstore', '~> 0.3'
   spec.add_dependency 'rainbow', '~> 3.1'
   spec.add_dependency 'ruby-progressbar', '~> 1.13'
   spec.add_dependency 'slop', '~> 4.10'

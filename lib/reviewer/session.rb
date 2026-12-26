@@ -49,7 +49,7 @@ module Reviewer
     def output = context.output
 
     def run_tools(command_type)
-      error = RequestCheck.new(command_type, arguments: arguments).error
+      error = RequestCheck.new(command_type, arguments: arguments, history: context.history).error
       return reject(error) if error
 
       ending = EarlyEnding.new(command_type, context: context, tools: tools)
@@ -91,11 +91,13 @@ module Reviewer
       report.exit_code
     end
 
-    # Checks the requested paths first, because a tool can remove a file
+    # Checks the requested paths first, because a tool can remove a file. Warns after the run, because
+    # saving its results can fail too, and before the result, which is last.
     def run_batch(command_type, current_tools, strategy)
       not_files = arguments.files.not_files
       Batch.new(command_type, current_tools, strategy: strategy, context: context).run.tap do |report|
         report.record_not_files(not_files)
+        formatter.history_problem(context.history.problem)
       end
     end
 

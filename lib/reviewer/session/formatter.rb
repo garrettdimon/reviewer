@@ -50,6 +50,16 @@ module Reviewer
         output.newline
       end
 
+      # Warns on standard error, so JSON on standard output stays valid
+      # @param problem [History::Problem, nil] why the history file couldn't be used
+      #
+      # @return [void]
+      def history_problem(problem)
+        return unless problem
+
+        Kernel.warn "#{problem}. `rvw failed` may miss failures until you #{problem.fix}, then run the same review again."
+      end
+
       # Displays why a run ended before any tool
       # @param ending [Session::EarlyEnding] the reason and any details
       #
