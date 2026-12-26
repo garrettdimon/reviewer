@@ -7,6 +7,8 @@ module Reviewer
   class FailureReportingCLITest < Minitest::Test
     include CLIProject
 
+    parallelize_me!
+
     FAILS_ONCE = "#!/bin/sh\necho run >> runs.log\n[ $(wc -l < runs.log) -gt 1 ]\n"
     KILLED = "#!/bin/sh\nkill -TERM $$\n"
     EVERY_MODE = [[], %w[--raw], %w[--json], %w[--format summary]].freeze

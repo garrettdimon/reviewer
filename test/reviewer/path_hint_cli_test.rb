@@ -8,6 +8,8 @@ module Reviewer
   class PathHintCLITest < Minitest::Test
     include CLIProject
 
+    parallelize_me!
+
     CONFIG = <<~YAML
       tests:
         tags: [ruby, two words]

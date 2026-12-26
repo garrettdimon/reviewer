@@ -8,6 +8,8 @@ module Reviewer
   class EarlyEndingsCLITest < Minitest::Test
     include CLIProject
 
+    parallelize_me!
+
     CONFIG = <<~YAML
       passing:
         commands:
