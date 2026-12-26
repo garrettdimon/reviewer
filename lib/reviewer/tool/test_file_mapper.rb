@@ -39,7 +39,7 @@ module Reviewer
       def map_file(file)
         return file if test_file?(file)
 
-        mapped = source_to_test(file)
+        mapped = source_to_test(ProjectPath.relative(file))
         mapped && File.exist?(mapped) ? mapped : nil
       end
 

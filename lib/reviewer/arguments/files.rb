@@ -4,6 +4,7 @@ require 'open3'
 
 require_relative 'files/branched_files'
 require_relative 'files/git_error'
+require_relative 'files/git_paths'
 
 module Reviewer
   class Arguments
@@ -59,6 +60,11 @@ module Reviewer
       end
       alias inspect to_h
 
+      # The paths given with `-f` that aren't files, such as a mistyped name, a folder or `file.rb:10`
+      #
+      # @return [Array<String>] the paths in the order they were given
+      def not_files = provided.uniq.reject { |path| File.file?(path) }
+
       # Why `branched` couldn't select files. `branched` never substitutes another ref, so the
       # caller reports this instead of reviewing nothing.
       #
@@ -107,34 +113,32 @@ module Reviewer
       end
 
       def staged
-        git_files(%w[diff --staged --name-only])
+        git_files([*GitPaths::DIFF, '--staged'])
       end
 
       def unstaged
-        git_files(%w[diff --name-only])
+        git_files(GitPaths::DIFF)
       end
 
       def modified
-        git_files(%w[diff --name-only HEAD])
+        git_files([*GitPaths::DIFF, 'HEAD'])
       end
 
       def untracked
-        git_files(%w[ls-files --others --exclude-standard])
+        git_files(GitPaths::UNTRACKED)
       end
 
       def branched = branched_files.files
 
       def branched_files = @branched_files ||= BranchedFiles.new
 
-      # Executes a git command and returns the output as an array of file paths. Git escapes
-      # non-ASCII paths unless `core.quotePath` is off, and its output is read as UTF-8 like any
-      # other command output so the paths match the real files regardless of locale.
+      # Executes a git command that lists files
       # @param options [Array<String>] the git command options
       #
-      # @return [Array<String>] the output lines from the command, or none when it failed
+      # @return [Array<String>] the paths from the command, or none when it failed
       def git_files(options)
-        stdout, stderr, status = Open3.capture3('git', '-c', 'core.quotePath=false', '--no-pager', *options)
-        return Shell::Result.decode(stdout).split("\n").reject(&:empty?) if status.success?
+        stdout, stderr, status = Open3.capture3('git', '--no-pager', *options)
+        return GitPaths.parse(stdout) if status.success?
 
         record_git_error(GitError.from(stderr))
       rescue SystemCallError => e

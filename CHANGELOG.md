@@ -23,11 +23,32 @@ failure, the tools after it don't run.
   includes running outside a repository, and `modified` before the first commit.
 - **A tool already has a `required` key:** it's now a setting, and must be `true` or `false`. Reviewer
   used to ignore it.
+- **Files were skipped by mistake:** a pattern such as `*.{js,ts}`, a path such as `./lib/user.rb` with
+  `map_to_tests`, and Git selectors in a subfolder now reach the files they should, so those checks can fail.
 - **A tool asks a question or stops at a breakpoint:** it now gets no answer and ends. Running one tool used to
   hang there. Run it with its own command when you need to type, and remove `debugger` lines first: without
   input, Ruby's debugger can end a script early with exit status 0, which counts as a pass. `npx` installs a
   missing package without asking, as it already did when running several tools; use `npx --no-install` to
   prevent that.
+
+Settings that `rvw init` wrote for ESLint, Stylelint or Biome need an edit, because `fmt -f app.js` changed
+every file in the project and not only `app.js`. Add the tool's two lines under its `files:` in
+`.reviewer.yml`, with the package runner you use:
+
+```yaml
+eslint:
+  files:
+    review: npx eslint
+    format: npx eslint --fix
+stylelint:
+  files:
+    review: npx stylelint
+    format: npx stylelint --fix
+biome:
+  files:
+    review: npx @biomejs/biome check
+    format: npx @biomejs/biome check --fix
+```
 
 Also check anything that reads Reviewer's output:
 
@@ -49,6 +70,10 @@ Also check anything that reads Reviewer's output:
 - **Help with file paths:** when an existing file is given without `-f`, the error shows the command that
   was meant, in text and in the JSON error's `hint`. `--capabilities` says which tools accept files,
   with `accepts_files`.
+- **Paths that aren't files are named:** when a path given with `-f` is mistyped, deleted, a folder no tool was
+  given, or has a line number such as `test/a_test.rb:10`, the run says `Not a file:` before its result, and JSON
+  lists it in the request's `not_files`. The other files are still checked, and the exit status doesn't change. Such a
+  path used to be ignored without a word.
 - **A guide for CI and coding agents:** how to keep Reviewer's exit status, what a passing run doesn't
   prove, and a script that fails unless specific checks passed.
 
@@ -59,8 +84,23 @@ Also check anything that reads Reviewer's output:
 - A tool that fails without printing anything stays failed, and is no longer run a second time.
 - A tool is reported as not installed only when its command exits 127. Tools that ran and failed could
   be reported that way if their errors included "can't find executable".
+- The ESLint, Stylelint and Biome settings from `rvw init` review and format only the files you ask for.
 - When Git can't list the files, the run stops before any tool starts, and shows Git's own advice when
   Git doesn't trust the repository.
+- With `map_to_tests`, a source file typed as `./lib/user.rb` or with its full path maps to its test. It used
+  to be skipped, so the run could pass without checking anything. Path patterns also match when the project is
+  reached through a symbolic link.
+- `skip_in_batch: "false"`, with quotes, no longer turns a tool off.
+- A `prepare` command is no longer given the files you ask for, which could change what a command such as
+  `yarn install` does.
+- When a `prepare` command removes every file you asked for, the tool still gets only those files. `fmt -f` could
+  format the whole project instead.
+- Braces work in a `files.pattern` without a slash, such as `*.{js,ts}`. No file could match one.
+- From a subfolder, `staged`, `unstaged`, `modified` and `branched` list only that folder's files, with the
+  right paths. They used paths from the repository's root, so files were skipped, or a different file with the same
+  name was checked.
+- Those keywords and `untracked` also find files whose names contain quotes, backslashes or leading spaces, and
+  give a name that starts with `-` as `./-name`.
 
 **Crashes**
 
@@ -76,6 +116,10 @@ Also check anything that reads Reviewer's output:
   mixed with numbers.
 - Non-ASCII file names work in `-f` with `--json` under a locale such as `LC_ALL=C`.
 - Stopping a run with Ctrl-C no longer prints a backtrace. It ends with `Interrupted` and exit status 130.
+- A `flag`, `separator` or `pattern` under `files` that isn't text, such as a list of patterns, is explained and
+  exits 2. For several patterns, use braces, such as `*.{js,ts}`.
+- A blank `files.review` or `files.format` is explained and exits 2. The requested file itself used to be run as
+  the command.
 
 **Missing output**
 
@@ -100,6 +144,8 @@ Also check anything that reads Reviewer's output:
 
 **Documentation**
 
+- The RuboCop settings from `rvw init`, and the recipes, use `--autocorrect` in place of the name RuboCop has
+  deprecated.
 - The usage guide recommends `rvw branched` for pull requests. It recommended `rvw modified`, which leaves
   out committed work and new files.
 

@@ -63,6 +63,8 @@ File selectors resolve paths from Git:
 | `untracked` | Untracked, non-ignored files |
 | `branched` | Every file that differs from `origin/HEAD` since this work split from it, including uncommitted and new files |
 
+In a subfolder that has its own `.reviewer.yml`, each keyword lists only that folder's files.
+
 `branched` always compares against `origin/HEAD` and never substitutes another branch. When it
 can't, it stops with a usage error rather than reviewing nothing:
 
@@ -91,6 +93,10 @@ rvw tests -f test/reviewer_test.rb
 Explicit `-f`, `staged`, `unstaged`, `modified`, `untracked`, and `branched` requests skip tools
 without a `files:` configuration instead of running their full-project command. Bare `rvw` remains
 the full configured review.
+
+A path given with `-f` that isn't a file, such as a mistyped name, a deleted file, or `test/a_test.rb:10`, doesn't
+fail the run. The line before the result names it, as in `Not a file: test/a_test.rb:10`. A folder is named
+too, unless a tool was given it. A deleted source file can still run its test.
 
 The [configuration reference](configuration.md#file-targeting) describes filtering, file-scoped
 commands, and Minitest/RSpec source-to-test mapping.
@@ -205,7 +211,8 @@ Every summary contains `total`, all five state counts, and `duration`; the state
 | Usage error | `schema_version`, `state: "error"`, `error`, zero summary, `tools: []` | `success`, `request`, `message` |
 
 `request` holds what was asked for: `selectors` lists the tools, tags, and keywords by name, and
-`files` lists every requested path, including those a keyword such as `staged` selected.
+`files` lists every requested path, including those a keyword such as `staged` selected. `not_files` appears
+when a path given with `-f` isn't a file, such as a mistyped name, and lists each one that no tool was given.
 
 A tool also includes these fields when they apply:
 
@@ -330,6 +337,8 @@ rvw --json
 - With `--json`, check each tool's `state`. A run can succeed while a tool was skipped or missing.
 - Pass paths with `-f`. A bare path is treated as a tool name. When the file exists, the error usually
   shows the command to use.
+- Look for `Not a file:` before the result, or `not_files` in JSON. A run can pass without checking a path
+  that was mistyped or had a line number.
 - Check `accepts_files` in `--capabilities` before limiting a tool to files. A tool without it is
   skipped.
 

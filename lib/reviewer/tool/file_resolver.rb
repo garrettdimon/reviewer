@@ -25,14 +25,6 @@ module Reviewer
         resolved.select { |file| File.exist?(file) }
       end
 
-      # Determines if the tool should be skipped because files were requested but none match
-      # @param files [Array<String>] the requested files
-      #
-      # @return [Boolean] true if files were requested but none remain after resolution
-      def skip?(files)
-        files.any? && resolve(files).empty?
-      end
-
       private
 
       attr_reader :settings
@@ -46,12 +38,8 @@ module Reviewer
 
       def filter(files)
         files.select do |file|
-          if pattern.include?('/')
-            candidate = file.delete_prefix("#{Dir.pwd}/").delete_prefix('./')
-            File.fnmatch(pattern, candidate, File::FNM_PATHNAME | File::FNM_EXTGLOB)
-          else
-            File.fnmatch(pattern, File.basename(file))
-          end
+          candidate = pattern.include?('/') ? ProjectPath.relative(file) : File.basename(file)
+          File.fnmatch(pattern, candidate, File::FNM_PATHNAME | File::FNM_EXTGLOB)
         end
       end
 

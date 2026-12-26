@@ -137,27 +137,6 @@ module Reviewer
         end
       end
 
-      def test_skip_returns_true_when_files_requested_but_none_match
-        settings = build_settings(files: { pattern: '*.rb' })
-        resolver = FileResolver.new(settings)
-
-        assert resolver.skip?(['app.js', 'style.css'])
-      end
-
-      def test_skip_returns_false_when_no_files_requested
-        settings = build_settings(files: { pattern: '*.rb' })
-        resolver = FileResolver.new(settings)
-
-        refute resolver.skip?([])
-      end
-
-      def test_skip_returns_false_when_files_match_pattern
-        settings = build_settings(files: { pattern: '*.rb' })
-        resolver = FileResolver.new(settings)
-
-        refute resolver.skip?(['lib/reviewer.rb'])
-      end
-
       private
 
       def build_settings(files:)

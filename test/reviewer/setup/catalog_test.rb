@@ -19,6 +19,16 @@ module Reviewer
         }
       }.freeze
 
+      FILE_COMMANDS = {
+        eslint: { file: 'a.js', review: 'npx eslint a.js', format: 'npx eslint --fix a.js' },
+        stylelint: { file: 'a.css', review: 'npx stylelint a.css', format: 'npx stylelint --fix a.css' },
+        biome: {
+          file: 'a.js',
+          review: 'npx @biomejs/biome check a.js',
+          format: 'npx @biomejs/biome check --fix a.js'
+        }
+      }.freeze
+
       def test_all_returns_a_frozen_hash
         assert_kind_of Hash, Catalog.all
         assert Catalog.all.frozen?
@@ -90,6 +100,21 @@ module Reviewer
         end
 
         assert_equal NODE_COMMANDS, actual
+      end
+
+      # Naming the whole project as well as the file would change every other file
+      def test_node_tools_given_a_file_leave_the_rest_of_the_project_alone
+        FILE_COMMANDS.each do |key, expected|
+          assert_equal expected.values_at(:review, :format), commands_for_file(key, expected[:file])
+        end
+      end
+
+      private
+
+      def commands_for_file(key, file)
+        config = YAML.safe_load(ToolBlock.new(key, Catalog.config_for(key), js_runner: 'npx').to_s, symbolize_names: true)
+        settings = Tool::Settings.new(key, config: config[key])
+        %i[review format].map { |type| Command::String.new(type, tool_settings: settings, files: [file]).to_s }
       end
     end
   end

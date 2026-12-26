@@ -129,7 +129,7 @@ module Reviewer
     end
 
     def test_request_repeats_what_was_asked_for
-      with_project(CONFIG, files: FILES) do |directory|
+      with_project(CONFIG, files: FILES.merge('c.css' => '')) do |directory|
         {
           %w[] => [[], []],
           %w[ruby] => [%w[ruby], []],

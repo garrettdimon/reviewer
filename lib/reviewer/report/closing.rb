@@ -37,6 +37,7 @@ module Reviewer
         SKIP_REASONS.each_key { |reason| print_skipped(reason) }
         print_not_run
         print_retry
+        print_not_files
         print_result
       end
 
@@ -85,6 +86,10 @@ module Reviewer
 
         program = required.first.command_type == :format ? 'fmt' : 'rvw'
         printer.puts(:muted, "To retry: #{program} #{keys(required)}")
+      end
+
+      def print_not_files
+        printer.puts(:warning, "Not a file: #{report.not_files.join(', ')}") if report.not_files.any?
       end
 
       def print_result

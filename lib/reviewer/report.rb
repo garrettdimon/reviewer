@@ -57,11 +57,12 @@ module Reviewer
       }
     end
 
-    attr_reader :results, :duration
+    attr_reader :results, :duration, :not_files
 
     def initialize
       @results = []
       @duration = nil
+      @not_files = []
     end
 
     # Adds a Runner::Result to the collection
@@ -78,6 +79,15 @@ module Reviewer
     # @return [Float] the recorded duration
     def record_duration(seconds)
       @duration = seconds
+    end
+
+    # Records the requested paths that aren't files, so a passing run can't hide them. A tool can
+    # accept a folder, so one that was given to a tool is left out.
+    #
+    # @param paths [Array<String>] the paths that weren't files when the run started
+    # @return [Array<String>] the ones no tool was given
+    def record_not_files(paths)
+      @not_files = paths - results.flat_map { |result| result.files.to_a }
     end
 
     # The results that failed the run: tools that failed or, when none did, required tools that

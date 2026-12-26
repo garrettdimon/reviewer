@@ -237,17 +237,5 @@ module Reviewer
 
       assert_equal ['app/models/user.rb', 'app.js'], result
     end
-
-    def test_skip_files_returns_true_when_files_requested_but_none_match
-      tool = build_tool(:file_pattern_tool)
-
-      assert tool.skip_files?(['app.js', 'style.css'])
-    end
-
-    def test_skip_files_returns_false_when_no_files_requested
-      tool = build_tool(:file_pattern_tool)
-
-      refute tool.skip_files?([])
-    end
   end
 end
