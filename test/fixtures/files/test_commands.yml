@@ -177,7 +177,7 @@ file_targeting_with_flag_tool:
 shell_file_targeting_tool:
   disabled: true
   commands:
-    review: "ruby -rjson -e 'puts JSON.dump(ARGV)'"
+    review: "ruby -e 'require \"json\"; puts JSON.dump(ARGV)'"
   files:
     flag: ''
     separator: ' '
