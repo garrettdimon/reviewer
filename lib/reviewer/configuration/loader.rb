@@ -72,6 +72,7 @@ module Reviewer
         end
         require_setting(:tags, 'a list') { |tool| !tool[:tags].is_a?(Hash) }
         require_setting(:max_exit_status, 'a number') { |tool| max_exit_status(tool).is_a?(Numeric) }
+        require_setting(:required, 'true or false') { |tool| [true, false].include?(tool.fetch(:required, false)) }
       end
 
       def require_setting(setting, expected)

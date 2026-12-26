@@ -47,7 +47,7 @@ module Reviewer
           stdout stderr skipped missing summary_pattern summary_label
         ]
 
-        assert_equal legacy_members + %i[state reason files install], Result.members
+        assert_equal legacy_members + %i[state reason files install required], Result.members
       end
 
       def test_to_h_maps_tool_keys

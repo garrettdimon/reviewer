@@ -36,6 +36,7 @@ module Reviewer
         print_missing if report.missing?
         SKIP_REASONS.each_key { |reason| print_skipped(reason) }
         print_not_run
+        print_retry
         print_result
       end
 
@@ -75,6 +76,17 @@ module Reviewer
         printer.puts(:muted, "Not run, an earlier tool failed: #{names(not_run)}") if not_run.any?
       end
 
+      # `failed` retries only tools that ran, so a required tool needs its own command, unless another
+      # tool failed the run. A run limited to
+      # some files gets none, since without them it would check or change something else.
+      def print_retry
+        required = blocking.select(&:required_missing?)
+        return if required.empty? || required.any?(&:files)
+
+        program = required.first.command_type == :format ? 'fmt' : 'rvw'
+        printer.puts(:muted, "To retry: #{program} #{keys(required)}")
+      end
+
       def print_result
         style, mark, verdict = outcome
         printer.print(style, "#{mark} #{[verdict, counts].reject(&:empty?).join(': ')}")
@@ -83,10 +95,16 @@ module Reviewer
 
       # A check mark means something ran and nothing failed the run
       def outcome
-        return [:failure, XMARK, "#{names(blocking)} failed"] if blocking.any?
+        return [:failure, XMARK, blocking_verdict] if blocking.any?
         return [:muted, '-', NO_TOOLS_RAN] if results.none?(&:executed?)
 
         [:success, CHECKMARK, '']
+      end
+
+      def blocking_verdict
+        return "#{names(blocking)} failed" if blocking.first.failed?
+
+        "#{names(blocking)} #{blocking.one? ? 'is' : 'are'} required but not installed"
       end
 
       # A tool named in the verdict isn't counted again

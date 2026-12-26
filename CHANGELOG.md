@@ -17,6 +17,8 @@ Some runs that used to pass will now fail. The problem was already there, but Re
 - **`-t` is given without a tag:** Reviewer now exits 2. It used to select every tool.
 - **Git can't list your files:** `staged`, `unstaged`, `modified` and `untracked` now exit 2 before any
   tool runs. Reviewer used to continue with whatever files were left, or review nothing and exit 0.
+- **A tool already has a `required` key:** it's now a setting, and must be `true` or `false`. Reviewer
+  used to ignore it.
 
 Also check anything that reads Reviewer's output:
 
@@ -26,6 +28,8 @@ Also check anything that reads Reviewer's output:
 
 ### Added
 
+- **Required tools:** with `required: true`, a run fails when that tool is selected but isn't installed.
+  The other tools still run, and the exit status is 3 unless one of them fails. It's off by default.
 - **A result at the end of every text run:** such as `✓ 1 passed, 3 skipped (0.1s)`, after one line for
   each reason a tool didn't run. `✓` appears only when a tool ran. When tools were skipped because
   they check the whole project, `rvw` shows the command to run them.

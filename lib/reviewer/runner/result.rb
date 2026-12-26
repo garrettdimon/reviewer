@@ -35,6 +35,8 @@ module Reviewer
     #   @return [Array<String>, nil] the paths the command was given, or nil when it was given none
     # @!attribute [r] install
     #   @return [String, nil] how to install a missing tool, as a command or a link
+    # @!attribute [r] required
+    #   @return [Boolean, nil] true when the run fails if this tool isn't installed
     Result = Struct.new(
       :tool_key,
       :tool_name,
@@ -53,6 +55,7 @@ module Reviewer
       :reason,
       :files,
       :install,
+      :required,
       keyword_init: true
     ) do
       # Freeze on initialization to maintain immutability like Data.define
@@ -104,7 +107,8 @@ module Reviewer
         {
           tool_key: tool.key,
           tool_name: tool.name,
-          command_type: command_type
+          command_type: command_type,
+          required: (true if tool.required?)
         }
       end
 
@@ -162,6 +166,11 @@ module Reviewer
       def success? = state?(:passed)
       def skipped? = state?(:skipped)
       def missing? = state?(:missing)
+
+      # Whether the run can't pass because this tool isn't installed
+      #
+      # @return [Boolean] true if a required tool is missing
+      def required_missing? = missing? && required == true
 
       def state?(value) = state == value
       private :state?
@@ -232,6 +241,7 @@ module Reviewer
           state: state,
           reason: reason,
           success: success,
+          required: required,
           exit_status: exit_status,
           duration: duration,
           stdout: stdout,

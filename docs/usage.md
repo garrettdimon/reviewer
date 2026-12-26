@@ -135,7 +135,7 @@ Skipped, checks the whole project: Brakeman, Bundle Audit. To run: rvw brakeman 
 | Last line starts with | Meaning |
 |---|---|
 | `✓` | At least one tool ran, and none failed |
-| `✗` | A tool failed, or the request was a usage error |
+| `✗` | A tool failed, a required tool isn't installed, or the request was a usage error |
 | `-` | No tools ran, which isn't an error |
 
 Use [review JSON](#consume-review-json) for anything a program reads. The wording here can change.
@@ -144,7 +144,7 @@ Use [review JSON](#consume-review-json) for anything a program reads. The wordin
 
 Review JSON uses `schema_version: 1`. Each tool has one authoritative `state`; its `success` value is
 true only when that tool executed and passed. Top-level `success` remains the aggregate verdict, so
-it can be true when every represented tool was skipped, missing, or not run.
+it can be true when every represented tool was skipped or missing.
 
 State describes the terminal disposition Reviewer acts on. For executed failures, `exit_status`,
 `stdout`, and `stderr` carry the tool or process diagnostics that caused that failure.
@@ -154,7 +154,7 @@ State describes the terminal disposition Reviewer acts on. For executed failures
 | `passed` | The command executed within its configured threshold | `true` | None |
 | `failed` | The command executed outside its configured threshold | `false` | Exit `1` |
 | `skipped` | The tool cannot accept the file scope, or no requested files matched | `false` | None |
-| `missing` | The executable was unavailable | `false` | None |
+| `missing` | The executable was unavailable | `false` | None, or exit `3` when the tool is `required` |
 | `not_run` | An earlier tool failed and fail-fast stopped the batch | `false` | None |
 
 This compact example shows the difference between tool and aggregate success:
@@ -213,6 +213,7 @@ A tool also includes these fields when they apply:
 |---|---|
 | `reason` | Why the tool didn't run: `no_matching_files`, `does_not_accept_files`, `command_not_found`, or `earlier_failure` |
 | `files` | The paths its command was given, after mapping and filtering. Absent when it was given none |
+| `required` | `true` when the tool is [configured as required](configuration.md#tool-order-and-selection) |
 | `install` | How to install a missing tool: its `install` command, or its `install` link |
 
 Minor releases may add fields, so ignore any you don't recognize.
@@ -267,9 +268,10 @@ successful no-op because the selector itself was complete.
 
 | Status | Meaning |
 |---|---|
-| `0` | Every executed tool passed; skipped, missing, and not-run tools do not fail the run |
+| `0` | Every executed tool passed; skipped tools, and missing ones that aren't required, do not fail the run |
 | `1` | At least one executed tool failed |
 | `2` | Reviewer couldn't do what was asked, such as an unrecognized selector or an invalid configuration |
+| `3` | No tool failed, but one marked `required` isn't installed |
 
 A tool may pass with a nonzero process status when its `commands.max_exit_status` allows it. Reviewer
 returns its own status above instead of forwarding the tool's process status.
@@ -288,7 +290,8 @@ Reviewer reports what each command's exit status says. A few passing runs prove 
   `config.fail_if_no_examples = true`.
 - **A file-scoped run checks only those files.** Tools without a `files:` block are skipped, so run
   `rvw` without a scope before relying on them.
-- **Missing and skipped tools don't fail the run.** To insist on particular checks, see
+- **Skipped tools and optional missing tools don't fail the run.** Mark a tool `required: true` to fail
+  when it isn't installed. To insist on particular checks, see
   [require specific checks](#require-specific-checks).
 
 ## Workflow examples
@@ -332,7 +335,8 @@ rvw --json
 
 ### Require specific checks
 
-A missing or skipped tool doesn't fail a run. When some checks must pass, save this script in the
+`required: true` fails a run when a selected tool isn't installed, but not when it was skipped or left
+out of the configuration. When some checks must have passed, save this script in the
 project, list them by configuration key, and run it in CI instead of `rvw`:
 
 ```ruby
