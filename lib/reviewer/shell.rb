@@ -14,7 +14,9 @@ module Reviewer
     # Lines that can wait to be shown before the command has to wait too, so output doesn't queue up
     # without limit while the stream is paused
     LINES_AHEAD = 100_000
-    private_constant :LINES_AHEAD
+
+    READ_SIZE = 16_384
+    private_constant :LINES_AHEAD, :READ_SIZE
 
     attr_reader :timer, :result, :captured_results
 
@@ -89,7 +91,7 @@ module Reviewer
         read_lines(reader, lines)
       end
 
-      while (line = lines.pop)
+      while (line = lines.pop&.force_encoding(Encoding::UTF_8))
         @stream.print line
         output << line
       end
@@ -99,10 +101,20 @@ module Reviewer
       reading&.kill
     end
 
+    # Linux ends a terminal's output with an error, not an end of file, and `each_line` would then lose a
+    # last line that has no line break.
     def read_lines(reader, lines)
-      reader.each_line { |line| lines << line }
-    rescue Errno::EIO
-      # Expected when child process exits before all output is read
+      unfinished = String.new
+      loop do
+        ending, line_break, rest = reader.readpartial(READ_SIZE).rpartition("\n")
+        unless line_break.empty?
+          (unfinished << ending << line_break).each_line { |line| lines << line }
+          unfinished = String.new
+        end
+        unfinished << rest
+      end
+    rescue EOFError, Errno::EIO
+      lines << unfinished unless unfinished.empty?
     ensure
       lines.close
     end
