@@ -26,22 +26,21 @@ module Reviewer
         end
       end
 
-      # @param problems [Array<Problem>] problems, which are given the lines they don't have yet
+      # @param problems [Array<Problem>] problems, which are given their lines
       #
       # @return [Array<Problem>] the same ones, in the order of the file
       def in_order(problems)
-        problems.each { |problem| problem.line ||= find(problem.path) }
+        problems.each { |problem| problem.line = find(problem.path) }
                 .sort_by.with_index { |problem, index| [problem.line.to_i, index] }
       end
 
       # Finds names used more than once in the same place. YAML only keeps the last one.
       #
-      # @return [Array<Array(Array, Integer)>] the path and last line of each one
+      # @return [Array<Array<String>>] the path of each one
       def repeated(node = @root, path = [])
         entries_in(node).group_by { |key, _value| key.to_ruby }.flat_map do |name, entries|
-          key, value = entries.last
           here = [*path, name]
-          (entries.size > 1 ? [[here, key.start_line + 1]] : []) + repeated(value, here)
+          (entries.size > 1 ? [here] : []) + repeated(entries.last.last, here)
         end
       end
 

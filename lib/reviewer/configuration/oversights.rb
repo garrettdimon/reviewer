@@ -42,7 +42,7 @@ module Reviewer
       attr_reader :configuration, :lines
 
       def repeated
-        lines.repeated.map { |path, line| Problem.about(path, 'is in the file more than once. Only this one is used', line: line) }
+        lines.repeated.map { |path| Problem.about(path, 'is in the file more than once. Only this one is used') }
       end
 
       def unknown(name, tool)
