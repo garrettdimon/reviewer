@@ -21,7 +21,7 @@ module Reviewer
         "lint:\n  review: x\n" => [2, "`review` for 'lint' has to be under `commands`. For example: `commands: {review: rubocop}`"],
         "lint:\n  commands:\n    reviw: x\n" => [3, "'lint' needs a `review` command, but has `reviw`. Did you mean `review`?"],
         "lint:\n  commands: rubocop\n" => [2, "`commands` for 'lint' is text, but has to be names and commands. For example: `commands: {review: rubocop}`"],
-        "lint: rubocop\n" => [1, "'lint' is text, but has to be settings. For example: `lint: {commands: {review: rubocop}}`"],
+        "lint: rubocop\n" => [1, "'lint' is text, but has to be settings. For example: `commands: {review: rubocop}`"],
         '' => [nil, 'There are no tools in the file. For example: `rubocop: {commands: {review: rubocop}}`'],
         "- lint\n" => [nil, 'This is a list, not tools by name. For example: `rubocop: {commands: {review: rubocop}}`'],
         "a: &a\n  commands: {review: x}\nb: *a\n" => [nil, "YAML aliases, such as `*defaults`, aren't supported. Write the settings out for each tool"],
@@ -60,7 +60,7 @@ module Reviewer
 
       # It can be private, and errors end up in CI logs
       def test_a_value_is_never_shown
-        ['env: [KEY=hunter2]', 'env: hunter2', 'env: {key: [hunter2]}', 'flags: hunter2', 'tags: {a: hunter2}', 'required: hunter2'].each do |settings|
+        ['env: {key: !!float hunter2}', 'env: [KEY=hunter2]', 'env: hunter2', 'env: {key: [hunter2]}', 'flags: hunter2', 'tags: {a: hunter2}', 'required: hunter2'].each do |settings|
           problems = problems_in(tool(settings))
 
           refute_empty problems, settings
@@ -72,8 +72,19 @@ module Reviewer
         assert_equal [3], problems_in(tool("env: {a: b}\n  env: x")).map(&:line)
       end
 
-      def test_a_merged_setting_has_no_line_of_its_own
-        assert_equal [1], problems_in(tool("<<: {env: x}\n  env: x")).map(&:line)
+      def test_a_merged_setting_has_the_line_that_is_used
+        assert_equal [3], problems_in(tool("<<: {env: {a: b}}\n  env: x")).map(&:line)
+        assert_equal [3], problems_in(tool("env: {a: b}\n  <<: {env: x}")).map(&:line)
+      end
+
+      def test_a_null_character_does_not_hide_other_problems
+        problems = problems_in(tool("env: {TOKEN: \"a\\0b\"}\n  required: 3"))
+
+        assert_equal ["Line 2: `env` for 'lint' has a null character", 'Line 3: `required`'], [problems[0].to_s, problems[1].to_s[0, 18]]
+      end
+
+      def test_a_name_that_is_not_text_has_its_own_line
+        assert_equal [1], problems_in("1: {commands: {review: x}}\n'1': {commands: {review: x}}\n").map(&:line)
       end
 
       def test_names_stay_on_one_line

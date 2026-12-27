@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
+require 'did_you_mean'
+
 require_relative 'lines'
 require_relative 'problem'
+require_relative 'problems'
 
 module Reviewer
   class Configuration
@@ -21,12 +24,12 @@ module Reviewer
       SYNONYMS = { environment: :env, disabled: :skip_in_batch }.freeze
 
       # @param configuration [Hash] the settings, which have no problems
-      # @param file [Pathname, String] the file they came from
+      # @param text [String] the YAML they came from
       #
       # @return [Oversights]
-      def initialize(configuration, file:)
+      def initialize(configuration, text:)
         @configuration = configuration
-        @lines = Lines.new(file)
+        @lines = Lines.new(text)
       end
 
       # @return [Array<Problem>] everything that's ignored, in the order of the file
@@ -44,43 +47,63 @@ module Reviewer
       end
 
       def repeated
-        lines.repeated.map do |path, line|
-          name, *setting = path
-          subject = setting.empty? ? "'#{name}'" : "`#{setting.join('.')}` for '#{name}'"
-          Problem.new(path: path, line: line, description: "#{subject} is in the file more than once. Only this one is used")
-        end
+        lines.repeated.map { |path, line| oversight(path, 'is in the file more than once. Only this one is used', line: line) }
+      end
+
+      def oversight(path, reason, line: nil)
+        Problem.new(path: path, line: line).tap { |problem| problem.description = "#{problem.subject} #{reason}" }
       end
 
       def unknown(name, tool)
         SETTINGS.flat_map do |group, known|
-          settings = group ? tool[group] : tool
-          (settings.to_h.keys - known).map do |setting|
-            path = [name, group, setting].compact
-            description = "`#{path.drop(1).join('.')}` for '#{name}' isn't a setting, so it's ignored"
-            Problem.new(path: path, description: [description, suggestion(name, group, setting)].compact.join('. '))
+          settings = group ? tool[group].to_h : tool
+          settings.except(*known).map do |setting, value|
+            advice = suggestion(name, group, setting, value)
+            oversight([name, group, setting].compact, ["isn't a setting, so it's ignored", advice].compact.join('. '))
           end
         end
       end
 
-      def suggestion(name, group, setting)
-        similar = similar_to(setting, SETTINGS[group] + (group ? [] : SYNONYMS.keys))
-        return "Did you mean `#{SYNONYMS.fetch(similar, similar)}`?" if similar
+      # A place that the value suits is suggested first, because following the advice shouldn't cause an error
+      def suggestion(name, group, setting, value)
+        similar = similar_to(setting, group)
+        places = places_for(setting, value)
+        return "Did you mean `#{similar}`?" if similar && (places.empty? || suits?(group, similar, value))
+        return if places.empty?
 
-        elsewhere = SETTINGS.select { |_group, known| known.include?(setting.to_s.to_sym) }.keys
-        return if elsewhere.empty?
-
-        "It goes #{elsewhere.map { |place| place ? "under `#{place}`" : "directly under '#{name}'" }.join(' or ')}"
+        "It goes #{places.map { |place| place ? "under `#{place}`" : "directly under '#{Problem.readable(name)}'" }.join(' or ')}"
       end
 
-      def similar_to(setting, known) = DidYouMean::SpellChecker.new(dictionary: known).correct(setting.to_s).first&.to_sym
+      # @return [Array<Symbol, nil>] where a setting with this name exists, only those its value suits if there are any
+      def places_for(setting, value)
+        places = SETTINGS.keys.select { |place| SETTINGS[place].include?(Problem.readable(setting).to_sym) }
+        fitting = places.select { |place| suits?(place, setting, value) }
+        fitting.any? ? fitting : places
+      end
+
+      def similar_to(setting, group)
+        known = SETTINGS[group] + (group ? [] : SYNONYMS.keys)
+        similar = DidYouMean::SpellChecker.new(dictionary: known).correct(Problem.readable(setting)).first&.to_sym
+        SYNONYMS.fetch(similar, similar)
+      end
+
+      def suits?(group, setting, value)
+        path = [group, setting.to_sym].compact
+        Problems::RULES.select { |rule| rule.path == path }.all? { |rule| rule.valid.call(value) }
+      end
 
       def unusable(name, tool)
         [
-          ([:files, :map_to_tests, "isn't one Reviewer knows, so it's ignored. Use `minitest` or `rspec`"] unless framework?(tool)),
-          ([:summary, :pattern, "isn't a valid regular expression, so it's ignored"] unless pattern?(tool))
-        ].compact.map do |group, setting, reason|
-          Problem.new(path: [name, group, setting], description: "`#{group}.#{setting}` for '#{name}' #{reason}")
-        end
+          (oversight([name, :files, :map_to_tests], "isn't one Reviewer knows, so it's ignored. Use `minitest` or `rspec`") unless framework?(tool)),
+          summary_oversight(name, tool[:summary].to_h.values_at(:pattern, :label))
+        ].compact
+      end
+
+      def summary_oversight(name, (pattern, label))
+        return oversight([name, :summary, :pattern], 'is ignored without a `label`') if pattern && !label
+        return oversight([name, :summary, :label], 'is ignored without a `pattern`') if label && !pattern
+
+        oversight([name, :summary, :pattern], "isn't a valid regular expression, so it's ignored") unless pattern?(pattern)
       end
 
       def framework?(tool)
@@ -88,10 +111,15 @@ module Reviewer
         !framework || framework.strip.empty? || Tool::TestFileMapper.new(framework).supported?
       end
 
-      def pattern?(tool)
-        Regexp.new(tool.dig(:summary, :pattern).to_s)
+      # Ruby's own warnings about a pattern would print it
+      def pattern?(pattern)
+        verbose = $VERBOSE
+        $VERBOSE = nil
+        Regexp.new(pattern.to_s)
       rescue RegexpError
         false
+      ensure
+        $VERBOSE = verbose
       end
     end
   end

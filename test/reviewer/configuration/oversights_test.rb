@@ -18,12 +18,18 @@ module Reviewer
         'max_exit_status: 1' => "`max_exit_status` for 'lint' #{IGNORED}. It goes under `commands`",
         'notes: x' => "`notes` for 'lint' #{IGNORED}",
         'files: {map_to_tests: jest}' => "`files.map_to_tests` for 'lint' isn't one Reviewer knows, so it's ignored. Use `minitest` or `rspec`",
-        "summary: {pattern: '('}" => "`summary.pattern` for 'lint' isn't a valid regular expression, so it's ignored"
+        'flag: --files' => "`flag` for 'lint' #{IGNORED}. It goes under `files`",
+        'files: {flags: {a: b}}' => "`files.flags` for 'lint' #{IGNORED}. It goes directly under 'lint'",
+        'pattern: [x]' => "`pattern` for 'lint' #{IGNORED}. It goes under `summary`",
+        '!!binary /w==: x' => "`\u{FFFD}` for 'lint' #{IGNORED}",
+        'summary: {pattern: x}' => "`summary.pattern` for 'lint' is ignored without a `label`",
+        'summary: {label: x}' => "`summary.label` for 'lint' is ignored without a `pattern`",
+        "summary: {pattern: '(', label: x}" => "`summary.pattern` for 'lint' isn't a valid regular expression, so it's ignored"
       }.freeze
 
       NOTHING_IGNORED = [
         'env: {environment: x, patern: y}', 'flags: {require: x}', 'flags: [require]', 'links: {usage: x}', 'disabled: true',
-        'files: {map_to_tests: }', 'files: {map_to_tests: false}', 'files: {map_to_tests: rspec}', 'summary: {pattern: 3}', 'env: false',
+        'files: {map_to_tests: }', 'files: {map_to_tests: false}', 'files: {map_to_tests: rspec}', 'summary: {pattern: 3, label: x}', 'env: false',
         "<<: {env: {a: b}}\n  env: {a: c}"
       ].freeze
 
@@ -56,6 +62,28 @@ module Reviewer
         assert_equal [[4, "'lint' #{twice}"]], warnings_in("#{tool('name: a')}#{tool('name: b').sub("  commands:\n    review: x\n", "  commands: {review: x}\n")}")
         assert_equal [[4, "`env` for 'lint' #{twice}"]], warnings_in(tool("env: {a: b}\n  env: {a: c}"))
         assert_equal [[5, "`env.a` for 'lint' #{twice}"]], warnings_in(tool("env:\n    a: b\n    a: c"))
+      end
+
+      def test_a_merge_does_not_hide_a_repeated_name
+        warnings = warnings_in(tool("<<: {name: a}\n  required: true\n  required: false\n  require: true"))
+
+        assert_equal [5, 6], warnings.map(&:first)
+      end
+
+      # Ruby prints a pattern it finds odd, and the pattern can be private
+      def test_checking_a_pattern_prints_nothing
+        assert_silent { warnings_in(tool("summary: {pattern: 'hunter2**(', label: x}")) }
+      end
+
+      # Tools can take minutes, and the file can be edited meanwhile
+      def test_the_file_is_only_read_once
+        Tempfile.create('reviewer.yml') do |file|
+          File.write(file.path, tool('require: true'))
+          loader = Loader.new(file: file.path)
+          File.write(file.path, '')
+
+          assert_equal [3], loader.warnings.map(&:line)
+        end
       end
 
       private

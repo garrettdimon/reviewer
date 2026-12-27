@@ -56,7 +56,7 @@ module Reviewer
       # What's in the file but ignored, such as a misspelled setting
       #
       # @return [Array<Problem>] none when Reviewer uses everything
-      def warnings = @warnings ||= Oversights.new(configuration, file: file).to_a
+      def warnings = @warnings ||= Oversights.new(configuration, text: @text).to_a
 
       # Converts the loader to its configuration hash
       #
@@ -71,7 +71,7 @@ module Reviewer
       private
 
       def validate_configuration
-        problems = Problems.new(configuration, file: file).to_a
+        problems = Problems.new(configuration, text: @text).to_a
         return if problems.empty?
 
         type = problems.all?(&:missing_review?) ? MissingReviewCommandError : InvalidConfigurationError
@@ -83,20 +83,21 @@ module Reviewer
       end
 
       def configuration_hash
-        @configuration_hash ||= Psych.safe_load_file(@file, symbolize_names: true)
+        @text = File.read(file, mode: 'r:bom|utf-8')
+        Psych.safe_load(@text, symbolize_names: true)
       rescue Errno::ENOENT
         raise MissingConfigurationError, "Tools configuration file couldn't be found at `#{file}`"
       rescue SystemCallError => e
         refuse "The file couldn't be read: #{e.message}"
       rescue Psych::Exception => e
         refuse explain(e), line: (e.line if e.is_a?(Psych::SyntaxError))
-      rescue ArgumentError => e # Psych opens the file as UTF-8, which Ruby refuses for UTF-16
-        refuse "The file has to be saved as UTF-8: #{e.message}"
+      rescue ArgumentError # Its message can include a value
+        refuse @text&.valid_encoding? ? "A value doesn't fit the type in its `!!` tag" : 'The file has to be saved as UTF-8'
       end
 
       def explain(error)
         case error
-        when Psych::SyntaxError then SyntaxHint.new(error, file).to_s
+        when Psych::SyntaxError then SyntaxHint.new(error, @text).to_s
         when Psych::BadAlias then "YAML aliases, such as `*defaults`, aren't supported. Write the settings out for each tool"
         else "A value is read as a #{error.message[/\w+\z/].to_s.downcase}, not as text. Put it in quotes"
         end

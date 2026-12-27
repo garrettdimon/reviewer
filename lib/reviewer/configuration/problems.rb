@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'did_you_mean'
+
 require_relative 'lines'
 require_relative 'problem'
 
@@ -55,12 +57,12 @@ module Reviewer
       REVIEW_EXAMPLE = 'commands: {review: rubocop}'
 
       # @param configuration [Object] what the file loaded as
-      # @param file [Pathname, String] the file, to find line numbers in
+      # @param text [String] the YAML it came from, to find line numbers in
       #
       # @return [Problems]
-      def initialize(configuration, file:)
+      def initialize(configuration, text:)
         @configuration = configuration
-        @file = file
+        @text = text
       end
 
       # @return [Array<Problem>] every problem, in the order of the file
@@ -72,13 +74,12 @@ module Reviewer
 
       private
 
-      attr_reader :configuration, :file
+      attr_reader :configuration, :text
 
-      # The file is only read again when there's a problem to find
       def in_file_order(found)
         return found if found.empty?
 
-        lines = Lines.new(file)
+        lines = Lines.new(text)
         found.each { |problem| problem.line = lines.find(problem.path) }
         found.sort_by.with_index { |problem, index| [problem.line.to_i, index] }
       end
@@ -90,15 +91,21 @@ module Reviewer
 
       def tool_problems(name, tool)
         return [unreadable_name(name)] unless name.is_a?(Symbol)
-        return [wrong_kind([name], tool, 'settings', "#{name}: {commands: {review: rubocop}}")] unless tool.is_a?(Hash)
-        return [Problem.new(path: [name], description: "'#{name.to_s.delete("\0")}' has a null character in its settings")] if null_character?([name, tool])
+        return [wrong_kind([name], tool, 'settings', REVIEW_EXAMPLE)] unless tool.is_a?(Hash)
 
-        broken_rules(name, tool) + missing_review(name, tool)
+        (null_characters(name, tool) + broken_rules(name, tool) + missing_review(name, tool)).uniq(&:path)
       end
 
       # YAML reads some names as something other than text, such as `1` or `yes`
       def unreadable_name(name)
         Problem.new(path: [name], description: "A tool's name is read as #{name.inspect}, not as text. Put the name in quotes")
+      end
+
+      # A command can't contain one
+      def null_characters(name, tool)
+        paths = tool.select { |setting, value| null_character?([setting, value]) }.keys.map { |setting| [name, setting] }
+        paths.unshift([name]) if null_character?(name)
+        paths.map { |path| Problem.new(path: path).tap { |problem| problem.description = "#{problem.subject} has a null character" } }
       end
 
       def null_character?(value)
@@ -123,9 +130,9 @@ module Reviewer
       end
 
       def wrong_kind(path, value, needed, example)
-        name, *setting = path
-        subject = setting.empty? ? "'#{name}'" : "`#{setting.join('.')}` for '#{name}'"
-        Problem.new(path: path, description: "#{subject} #{verb(value, needed)} #{needed}", example: example)
+        Problem.new(path: path, example: example).tap do |problem|
+          problem.description = "#{problem.subject} #{verb(value, needed)} #{needed}"
+        end
       end
 
       # Says what was found only when that explains the problem

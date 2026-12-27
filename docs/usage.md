@@ -246,7 +246,8 @@ when a path given with `-f` isn't a file, such as a mistyped name, and lists eac
 test for. It leaves out a file named like a test, which runs itself when it has none.
 
 `warnings` lists what Reviewer ignores in `.reviewer.yml`, such as a misspelled setting, with the same fields as
-`error.problems`. It's in every report, including errors and `--capabilities`, and absent when there's nothing to list.
+`error.problems`. It's also in `--capabilities` and in errors found
+after the file was read, and absent when there's nothing to list.
 
 A tool also includes these fields when they apply:
 
