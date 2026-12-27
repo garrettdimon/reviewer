@@ -136,7 +136,9 @@ Record the public URLs and smoke-test result with the release evidence.
 If publication fails, stop all tag changes and wait for the workflow to reach a terminal state.
 Check RubyGems before taking corrective action.
 
-- If RubyGems published the version, preserve the tag and prepare a new patch release.
+- If RubyGems published the version and the gem is good, keep the tag and create only the missing
+  GitHub Release from the validated notes. Prepare a new patch release only when the published gem
+  itself is wrong.
 - If RubyGems never published the version, remove the tag only with explicit maintainer
   authorization and only after confirming the local and remote tag identities match the failed
   release.
@@ -153,5 +155,6 @@ minor releases for backward-compatible features, and major releases for incompat
 
 - Configure RubyGems trusted publishing for `garrettdimon/reviewer`, workflow `release.yml`, and
   environment `rubygems`.
-- Create the matching GitHub `rubygems` environment and configure any required reviewers.
+- Create the matching GitHub `rubygems` environment and require the maintainer's approval
+  before it publishes, with administrators unable to bypass it.
 - Protect `main` with pull requests and the repository's required CI checks.

@@ -146,9 +146,29 @@ class ReleaseTest < Minitest::Test
     workflow = release_workflow
 
     assert_equal({}, workflow.fetch('permissions'))
-    assert_equal({ 'contents' => 'read' }, workflow.dig('jobs', 'validate', 'permissions'))
+    assert_equal({ 'actions' => 'read', 'checks' => 'read', 'contents' => 'read' }, workflow.dig('jobs', 'validate', 'permissions'))
     assert_equal({ 'id-token' => 'write', 'contents' => 'read' }, workflow.dig('jobs', 'publish', 'permissions'))
     assert_equal({ 'contents' => 'write' }, workflow.dig('jobs', 'github-release', 'permissions'))
+  end
+
+  def test_release_waits_for_ci_to_pass_on_the_tagged_commit
+    commit = `git rev-parse HEAD`.strip
+
+    output, status, calls = check_ci(run: '42', watch: 0)
+    assert status.success?, output
+    assert_match(/\Arun list --workflow main.yml --branch main --event push --commit #{commit} /, calls.first)
+    assert_match(/\Arun watch 42 --exit-status /, calls.last)
+
+    { { run: '42', watch: 1 } => "CI didn't pass", { run: '', watch: 0 } => "Couldn't find a CI run" }.each do |situation, message|
+      output, status, = check_ci(**situation)
+
+      refute status.success?, message
+      assert_includes output, message
+    end
+  end
+
+  def test_release_workflow_publishes_only_after_validation
+    assert_equal 'validate', release_workflow.dig('jobs', 'publish', 'needs')
   end
 
   def test_release_workflow_does_not_interpolate_github_values_in_shell
@@ -202,6 +222,20 @@ class ReleaseTest < Minitest::Test
       listing.lines.map(&:chomp)
     end
   end
+
+  # Runs the workflow's own commands with a stand-in for GitHub's CLI, and without waiting
+  def check_ci(run:, watch:)
+    step = release_workflow.dig('jobs', 'validate', 'steps').find { |candidate| candidate['name'].to_s.start_with?('Verify CI') }
+    Dir.mktmpdir do |bin|
+      write_command(bin, 'gh', "echo \"$*\" >> #{bin}/calls\n[ \"$2\" = watch ] && exit #{watch}\necho \"#{run}\"")
+      write_command(bin, 'sleep', 'exit 0')
+      environment = { 'PATH' => "#{bin}:#{ENV.fetch('PATH')}", 'GITHUB_SHA' => `git rev-parse HEAD`.strip }
+      output, status = Open3.capture2e(environment, 'bash', '-e', '-c', step.fetch('run'))
+      [output, status, File.readlines("#{bin}/calls", chomp: true)]
+    end
+  end
+
+  def write_command(bin, name, body) = File.write(File.join(bin, name), "#!/bin/sh\n#{body}\n", perm: 0o755)
 
   def release_workflow
     @release_workflow ||= YAML.load_file('.github/workflows/release.yml')

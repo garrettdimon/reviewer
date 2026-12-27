@@ -2,21 +2,25 @@
 
 ### Upgrade notes
 
-Some runs that used to pass will now fail. The problem was already there, but Reviewer hid it.
+Some runs that used to pass will now fail. The problem was already there, but Reviewer hid it. As with any
+failure, the tools after it don't run.
 
 - **A tool fails without printing anything:** a text run of several tools now exits 1. Reviewer used to
   run the tool again and keep the second result. Add `--raw` to see anything it only prints to a
   terminal.
 - **A gem is installed but isn't in your bundle:** its tool now fails in every kind of run, as it
   already did when running one tool in the terminal. Add the gem to your bundle, enable its group, or
-  set `skip_in_batch: true` to leave the tool out of plain `rvw` runs. If the tool's `max_exit_status`
-  is 1 or more, it passes, because RubyGems exits 1 for this error.
+  set `skip_in_batch: true` to run the tool only when you name it. If the tool's `max_exit_status` is 1
+  or more, it passes, because RubyGems exits 1 for this error.
+- **A tool's `prepare` command isn't allowed to start:** the tool now fails without running its review.
+  Reviewer could ignore this and run the review anyway. Make the script executable.
 - **`.reviewer.yml` is invalid, or is missing when you use `--json`:** Reviewer now exits 2. A
   missing file used to exit 0. So could an invalid one, such as when a tool's `review` command was blank
   or the mistake was in a tool that didn't run.
-- **`-t` is given without a tag:** Reviewer now exits 2. It used to select every tool.
+- **`-t` is given without a tag:** Reviewer now exits 2. It used to ignore the `-t`, so `rvw -t` ran every tool.
 - **Git can't list your files:** `staged`, `unstaged`, `modified` and `untracked` now exit 2 before any
-  tool runs. Reviewer used to continue with whatever files were left, or review nothing and exit 0.
+  tool runs. Reviewer used to continue with whatever files were left, or review nothing and exit 0. This
+  includes running outside a repository, and `modified` before the first commit.
 - **A tool already has a `required` key:** it's now a setting, and must be `true` or `false`. Reviewer
   used to ignore it.
 
@@ -29,9 +33,10 @@ Also check anything that reads Reviewer's output:
 ### Added
 
 - **Required tools:** with `required: true`, a run fails when that tool is selected but isn't installed.
-  The other tools still run, and the exit status is 3 unless one of them fails. It's off by default.
-- **A result at the end of every text run:** such as `✓ 1 passed, 3 skipped (0.1s)`, after one line for
-  each reason a tool didn't run. `✓` appears only when a tool ran. When tools were skipped because
+  The other tools still run, and the exit status is 3 unless one of them fails. It's off by default. A
+  gem that's installed but isn't in your bundle doesn't count as not installed; see the upgrade notes.
+- **A result at the end of every text run:** such as `✓ 1 passed, 3 skipped (0.1s)`, after an
+  explanation of any tools that didn't run. `✓` appears only when a tool ran. When tools were skipped because
   they check the whole project, `rvw` shows the command to run them.
 - **More detail in review JSON:** each tool gets a `reason` when it didn't run, the `files` its command
   was given, and how to `install` it when it's missing. The report's `request` has the selectors and
@@ -54,11 +59,12 @@ Also check anything that reads Reviewer's output:
 
 **Crashes**
 
-- A tool killed by a signal is reported as failed, with exit status 128 plus the signal's number.
+- A tool killed by a signal is reported as failed. Its `exit_status` is 128 plus the signal's number.
 - A command that exists but can't be started, such as a script that isn't executable, is reported as
-  failed with exit status 126. The same goes for a tool's `prepare` command, which JSON then shows as
+  failed, and its `exit_status` is 126. The same goes for a tool's `prepare` command, which JSON then shows as
   the tool's `command`.
-- Neither can pass because of a high `max_exit_status`, since the status isn't the tool's own.
+- Neither can pass because of a high `max_exit_status`, since the status isn't the tool's own. The
+  exception is a command that runs several others, such as `a && b`, when one of those is killed.
 - Blank `env`, `flags`, `links` and `tags` settings are accepted, and so are `tags` written as one word or
   mixed with numbers.
 - Non-ASCII file names work in `-f` with `--json` under a locale such as `LC_ALL=C`.
