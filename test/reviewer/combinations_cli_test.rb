@@ -117,7 +117,7 @@ module Reviewer
 
       def run
         3.times { break_one }
-        review
+        send(%i[review review_one review_one].sample(random: @random))
         20.times { send(STEPS.sample(random: @random)) }
       end
 
