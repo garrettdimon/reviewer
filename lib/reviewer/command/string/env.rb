@@ -5,6 +5,8 @@ module Reviewer
     class String
       # Assembles tool environment variables into a single string or array
       class Env
+        include Quoting
+
         attr_reader :env_pairs
 
         # Creates an instance of env variables for a tool to help generate the command string
@@ -36,13 +38,9 @@ module Reviewer
           value_str = value.to_s.strip
           return nil if key_str.empty? || value_str.empty?
 
-          value_str = "'#{value_str}'" if needs_quotes?(value)
+          value_str = quote(value_str) if needs_quotes?(value)
 
           "#{key_str.upcase}=#{value_str}"
-        end
-
-        def needs_quotes?(value)
-          value.is_a?(::String) && value.include?(' ')
         end
       end
     end

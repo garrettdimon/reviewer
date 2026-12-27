@@ -62,7 +62,7 @@ module Reviewer
 
       def prepend_test_dir(path)
         dir = config[:dir]
-        path.start_with?(dir) ? path : "#{dir}/#{path}"
+        path.start_with?("#{dir}/") ? path : "#{dir}/#{path}"
       end
 
       def config

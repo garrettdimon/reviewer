@@ -92,6 +92,18 @@ module Reviewer
         end
       end
 
+      def test_a_name_that_starts_like_the_test_folder_still_maps_into_it
+        Dir.mktmpdir do |dir|
+          Dir.chdir(dir) do
+            FileUtils.mkdir_p('test/testing')
+            FileUtils.touch(%w[test/testing_test.rb test/testing/clock_test.rb])
+
+            assert_equal %w[test/testing_test.rb test/testing/clock_test.rb],
+                         TestFileMapper.new(:minitest).map(%w[testing.rb testing/clock.rb])
+          end
+        end
+      end
+
       def test_returns_files_unchanged_for_unsupported_framework
         mapper = TestFileMapper.new(:unknown)
         files = ['app/models/user.rb', 'lib/tool.rb']

@@ -33,6 +33,13 @@ module Reviewer
           assert_equal env_string, @env.to_s
         end
 
+        def test_a_shell_reads_a_value_with_spaces_and_apostrophes_as_it_was_written
+          value = "say 'two words' now, it's $HOME"
+          env = Reviewer::Command::String::Env.new({ opts: value })
+
+          assert_equal ["OPTS=#{value}"], Shellwords.split(env.to_s)
+        end
+
         def test_excludes_unset_env_variables
           @env_pairs = {
             environment: 'production',
