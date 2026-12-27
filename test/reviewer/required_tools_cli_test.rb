@@ -117,7 +117,7 @@ module Reviewer
         run = rvw(directory, '--json')
 
         assert_equal [2, 'invalid_configuration'], [run.exit_status, run.json.dig('error', 'code')]
-        assert_match(/'herb'.*required.*true or false/, run.json.dig('error', 'message'))
+        assert_match(/`required` for 'herb' is text, but has to be true or false/, run.json.dig('error', 'message'))
       end
     end
   end

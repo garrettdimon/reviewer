@@ -59,13 +59,14 @@ module Reviewer
     end
 
     def reject(error)
+      error.warnings = tools.warnings
       formatter.usage_error(error, json: json_output? || arguments.capabilities?)
       USAGE_ERROR
     end
 
     def end_early(ending)
       if json_output?
-        puts JSON.pretty_generate(Report.empty(message: ending.message))
+        puts JSON.pretty_generate(Report.empty(message: ending.message, warnings: tools.warnings))
       else
         formatter.early_ending(ending)
       end
@@ -98,8 +99,7 @@ module Reviewer
       not_files = arguments.files.not_files
       without_tests = command_type == :review ? files_without_tests(current_tools) : []
       Batch.new(command_type, current_tools, strategy: strategy, context: context).run.tap do |report|
-        report.record_not_files(not_files)
-        report.without_tests = without_tests
+        report.record_notices(not_files: not_files, without_tests: without_tests, warnings: tools.warnings)
         formatter.history_problem(context.history.problem)
       end
     end

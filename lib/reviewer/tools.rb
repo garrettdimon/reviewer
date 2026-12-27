@@ -81,6 +81,12 @@ module Reviewer
       all.select { |tool| failed?(tool) }
     end
 
+    # What's ignored in the configuration. A request can be refused before the file is read, and there's nothing to
+    # report then.
+    #
+    # @return [Array<Configuration::Problem>] what each warning is about
+    def warnings = @loader ? @loader.warnings : []
+
     private
 
     # Determines if the current run should include a subset of a tools or the full suite of enabled
@@ -92,7 +98,8 @@ module Reviewer
 
     def failed_keyword? = @arguments&.keywords&.failed? || false
 
-    def configured = @configured ||= Configuration::Loader.configuration(file: @config_file)
+    def configured = loader.configuration
+    def loader = @loader ||= Configuration::Loader.new(file: @config_file)
     def tags = Array(@tags || matching_tags)
     def tool_names = Array(@tool_names || matching_tool_names)
     def tagged?(tool) = tool.matches_tags?(tags)

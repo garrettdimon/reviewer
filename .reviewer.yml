@@ -27,10 +27,6 @@ tests:
     separator: " "
     pattern: "*_test.rb"
     map_to_tests: "minitest"
-  reports:
-    open_on_fail: true
-    local_file: coverage/index.html
-    local_uri: "file:///Users/garrettdimon/Code/reviewer/coverage/index.html#_AllFiles"
   env:
     testopts: --seed=$SEED
     # coverage: false
@@ -121,9 +117,6 @@ yard:
     install: "bundle exec gem install yard"
     prepare: "yard doc 'lib/**/*.rb'"
     review: "yard stats"
-    serve: "yard server --reload && open http://0.0.0.0:8808"
-    generate:
-    quiet_flag: "--quiet"
 
 alex:
   skip_in_batch: true

@@ -245,6 +245,10 @@ when a path given with `-f` isn't a file, such as a mistyped name, and lists eac
 `without_tests` lists each requested file under `app/` or `lib/` that no selected tool with `map_to_tests` finds a
 test for. It leaves out a file named like a test, which runs itself when it has none.
 
+`warnings` lists what Reviewer ignores in `.reviewer.yml`, such as a misspelled setting, with the same fields as
+`error.problems`. It's also in `--capabilities` and in errors found after the file was read, and absent when there's
+nothing to list.
+
 A tool also includes these fields when they apply:
 
 | Field | Meaning |
@@ -269,7 +273,7 @@ Usage errors identify the problem in `error.code`:
 | `history_error` | `failed` can't read or save `.reviewer_history.yml`, so a failure could be missing from it |
 | `invalid_option` | An option Reviewer doesn't have |
 | `missing_configuration` | No `.reviewer.yml` in the current directory |
-| `invalid_configuration` | A `.reviewer.yml` that can't be read, a tool without a `review` command, or a setting of the wrong kind, such as `files` that isn't a mapping |
+| `invalid_configuration` | A `.reviewer.yml` that can't be read, a tool without a `review` command, or a setting of the wrong kind, such as text for `files`. `error.problems` lists each one with its `message`, and its `line`, `tool` and `setting` when known |
 
 `--capabilities` returns the same report when its options or configuration can't be used. In text,
 running without a `.reviewer.yml` offers to set one up and exits 0.

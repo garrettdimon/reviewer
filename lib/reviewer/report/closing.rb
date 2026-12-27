@@ -40,6 +40,7 @@ module Reviewer
         print_failed_preparation
         print_without_tests
         print_not_files
+        print_warnings
         print_result
       end
 
@@ -104,6 +105,8 @@ module Reviewer
       def print_not_files
         printer.puts(:warning, "Not a file: #{report.not_files.join(', ')}") if report.not_files.any?
       end
+
+      def print_warnings = report.warnings.each { |warning| printer.puts(:warning, warning.warning) }
 
       def print_result
         style, mark, verdict = outcome

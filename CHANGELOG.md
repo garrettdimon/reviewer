@@ -12,6 +12,8 @@ Check these first:
   and the tools after it don't run. Add the gem to your bundle, or set `skip_in_batch: true`.
 - **ESLint, Stylelint or Biome settings written by `rvw init`:** add the `files:` commands from the guide. Without
   them, `fmt -f app.js` changes every file in the project.
+- **A `.reviewer_history.yml` written by 1.2.0:** delete it and run your usual review. Otherwise the first `rvw failed`
+  can check the whole project, and the first `fmt failed` can format it.
 - **Scripts that use exit statuses:** an invalid `.reviewer.yml`, a missing one with `--json`, `-t` without a tag, and
   Git errors now exit 2.
 - **Scripts that read text output:** the last lines changed. JSON has new fields, and none were removed.
@@ -29,6 +31,9 @@ Check these first:
   report's `request` repeats what was asked for.
 - `Not a file:` for a `-f` path that is mistyped, deleted or has a line number, with `not_files` in JSON. These
   paths used to be ignored. They don't change the exit status.
+- A warning for mistakes in `.reviewer.yml` that used to be ignored silently: a misspelled or misplaced setting, a
+  name used twice, or a `map_to_tests` or `summary` it can't use. It gives the line and suggests the right name, with
+  `warnings` in JSON. It doesn't change the exit status.
 - `No matching test:` for a file under `app` or `lib` that `map_to_tests` finds no test for, with `without_tests` in
   JSON. It doesn't change the exit status.
 - A suggested command when a file is given without `-f`.
@@ -55,9 +60,9 @@ Check these first:
   `skip_in_batch: "false"`, with quotes, no longer turns a tool off, and neither do `"no"`, `"off"`, `n` and `0`.
 - **Output:** a failure no longer clears the terminal. Errors from Rake, from missing tools and in `--format summary`
   are shown, and the last lines of long output aren't cut off.
-- **Configuration errors:** a setting of the wrong kind is explained and exits 2, in place of a backtrace or a skipped
-  tool. So are a tool named with a number and a file that isn't UTF-8. With `--json`, configuration and option errors are
-  JSON.
+- **Configuration errors:** a setting of the wrong kind exits 2, in place of a backtrace or a skipped tool. So do a
+  tool named with a number and a file that isn't UTF-8. The error gives the line and an example that works, and lists
+  every problem in the file. With `--json`, configuration and option errors are JSON.
 - **Estimated times:** they use a command's last five runs. The first four used to be kept for good.
 - **Crashes:** Ctrl-C ends a run with exit status 130 and no backtrace. Running one tool works without a terminal,
   such as in a sandbox. A `.reviewer_history.yml` that can't be read or saved gives a warning. `rvw failed`
