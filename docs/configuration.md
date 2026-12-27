@@ -184,6 +184,24 @@ tests:
     review: REPORTS="$HOME/reports" bundle exec rake test
 ```
 
+### Passwords and tokens
+
+Keep them out of `.reviewer.yml`. The file is usually committed, and Reviewer prints each command with its `env` values,
+including in CI logs and `--json`.
+
+Set them where you run `rvw`, such as in your shell or your CI service's secrets. Every tool gets those variables with
+nothing to add to `.reviewer.yml`, and Reviewer doesn't print them.
+
+When a tool needs one under another name, refer to it in the command:
+
+```yaml
+audit:
+  commands:
+    review: SERVICE_KEY="$API_TOKEN" bin/audit
+```
+
+Reviewer prints `$API_TOKEN` as written, not its value. This doesn't work under `env`, where `$API_TOKEN` stays plain text.
+
 ## Tools that wait for input
 
 Reviewer gives every tool empty input, so a prompt or a breakpoint such as `binding.irb` ends instead of
