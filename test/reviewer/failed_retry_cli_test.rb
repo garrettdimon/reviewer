@@ -179,6 +179,21 @@ module Reviewer
       end
     end
 
+    # Minitest Heat's report of a crash also names the code it went through, which isn't a test to run again
+    def test_a_minitest_heat_crash_retries_only_the_test
+      code = "def crash = File.exist?('fixed') || raise('broken')\n"
+      test = "require 'minitest/autorun'\nrequire 'minitest/heat'\nrequire_relative '../lib/code'\n" \
+             "class CodeTest < Minitest::Test\n  def test_code = assert(crash)\nend\n"
+      config = "tests:\n  commands:\n    review: ruby test/code_test.rb\n  files:\n    review: ruby\n    pattern: '*_test.rb'\n"
+      with_project(config, files: { 'lib/code.rb' => code, 'test/code_test.rb' => test }) do |directory|
+        assert_match(%r{^\s+lib/code\.rb:1}, Rainbow::StringUtils.uncolor(rvw(directory).stdout))
+        assert_equal ['ruby test/code_test.rb', 1], failed_command(directory)
+        write(directory, 'fixed', '')
+        assert_equal 0, rvw(directory, 'failed').exit_status
+        assert_match(/No failures to retry/, rvw(directory, 'failed').last_line)
+      end
+    end
+
     def test_failures_recorded_by_an_older_version_are_all_checked
       history = "---\n:lint:\n  :last_status: :failed\n  :last_failed_files:\n  - a.rb\n  :last_seed: 1\n"
       with_lint('.reviewer_history.yml' => history, 'b.rb' => 'broken') do |directory|
