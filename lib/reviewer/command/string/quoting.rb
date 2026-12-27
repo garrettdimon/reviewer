@@ -7,14 +7,14 @@ module Reviewer
       # another command. Other values are left as they are, so one can still use the shell's own syntax.
       module Quoting
         # What a shell already keeps together: an escaped character, quotes, or a variable
-        KEPT_TOGETHER = /\\.|'[^']*'|"(?:\\.|[^"\\])*+"|\$\{\w+\}/m
+        KEPT_TOGETHER = /\\.|\$'(?:\\.|[^'\\])*+'|'[^']*'|"(?:\\.|[^"\\])*+"|\$\{\w+\}/m
 
-        # What ends a word in a shell, starts a comment, or takes in whatever comes next
-        BREAKS_WORD = /[|&;<>()\t\n'"\\]|\A#/
+        # What ends a word in a shell, or takes in whatever comes next
+        BREAKS_WORD = /[|&;<>()\t\n'"\\]/
 
         # A command substitution, or an expansion with more than a name. These have rules of their own and
         # were written for a shell, so the whole value is left to it.
-        SHELL_EXPANSION = /`|\$[('"]|\$\{(?!\w+\})/
+        SHELL_EXPANSION = /`|\$\(|\$\{(?!\w+\})/
 
         private
 

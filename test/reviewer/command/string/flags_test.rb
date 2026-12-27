@@ -30,6 +30,10 @@ module Reviewer
           assert_equal ['--name', value], Shellwords.split(flags.to_s)
         end
 
+        def test_a_value_that_starts_like_a_comment_is_quoted
+          assert_equal "--name '#slow'", Reviewer::Command::String::Flags.new({ name: '#slow' }).to_s
+        end
+
         def test_properly_format_single_letter_flags
           assert_includes @flags.to_a, '-f true'
           assert_includes @flags.to_a, '-n'

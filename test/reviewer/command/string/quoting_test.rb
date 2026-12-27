@@ -7,7 +7,7 @@ module Reviewer
     class String
       class QuotingTest < Minitest::Test
         def test_a_value_with_shell_operators_is_kept_whole
-          ['/save|load$/', 'a;b', 'a&b', 'a>b', 'a(b)', "a\tb", '#slow', '/\d+|total/', '\(a|b\)', '${A}|b'].each do |value|
+          ['/save|load$/', 'a;b', 'a&b', 'a>b', 'a(b)', "a\tb", '/\d+|total/', '\(a|b\)', '${A}|b', '"^a$"|b'].each do |value|
             assert_built_with "'#{value}'", value
           end
         end
@@ -25,9 +25,9 @@ module Reviewer
           end
         end
 
-        # YAML can add line breaks around a value, and the shell would end the command at one
         def test_line_breaks_around_a_value_are_dropped
           assert_built_with 'fast', "\nfast\n"
+          assert_built_with "'a|b'", "a|b\n"
         end
 
         private

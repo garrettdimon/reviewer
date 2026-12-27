@@ -39,10 +39,15 @@ module Reviewer
         def flag(key, value)
           dash = key.to_s.size == 1 ? '-' : '--'
 
-          value = needs_quotes?(value) ? quote(value) : value.to_s.strip
+          # YAML can add line breaks around a value, and a shell would end the command at one
+          value = value.gsub(/\A\n+|\n+\z/, '') if value.is_a?(::String)
+          value = quote(value) if needs_quotes?(value) || starts_comment?(value)
 
           "#{dash}#{key} #{value}".strip
         end
+
+        # A flag's value starts a word, where a shell reads `#` as a comment
+        def starts_comment?(value) = value.to_s.start_with?('#')
       end
     end
   end
