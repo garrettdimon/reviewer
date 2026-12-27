@@ -64,6 +64,11 @@ Start with the settings to edit, then run your usual review and look up anything
   - `npx` installs a missing package without asking, as it already did in a run of several tools. Use
     `npx --no-install` to prevent that.
 
+### New warnings
+
+- **`isn't a setting, so it's ignored`:** Reviewer never used that name in `.reviewer.yml`. Correct it, move it where the
+  warning says, or remove it. Once a misspelled setting is corrected it takes effect, so a check can start to fail.
+
 ### Commands that now exit 2
 
 - **`.reviewer.yml` is invalid, or is missing when you use `--json`:** a missing file used to exit 0. So could an

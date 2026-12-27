@@ -31,6 +31,9 @@ Check these first:
   report's `request` repeats what was asked for.
 - `Not a file:` for a `-f` path that is mistyped, deleted or has a line number, with `not_files` in JSON. These
   paths used to be ignored. They don't change the exit status.
+- A warning for anything in `.reviewer.yml` that Reviewer ignores: a misspelled or misplaced setting, a name used
+  twice, or a `map_to_tests` or `summary.pattern` it can't use. It gives the line and suggests the right name, with
+  `warnings` in JSON. It doesn't change the exit status.
 - `No matching test:` for a file under `app` or `lib` that `map_to_tests` finds no test for, with `without_tests` in
   JSON. It doesn't change the exit status.
 - A suggested command when a file is given without `-f`.

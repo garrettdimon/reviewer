@@ -30,7 +30,9 @@ module Reviewer
 
       # Exercises the full Configuration::Loader pipeline (parse + validate) to surface config errors
       def validate_via_loader(config_file)
-        Configuration::Loader.configuration(file: @configuration.file)
+        Configuration::Loader.new(file: @configuration.file).warnings.each do |warning|
+          report.add(:configuration, status: :warning, message: 'Ignored setting', detail: warning.to_s)
+        end
         report.set_configuration(path: configuration_path(config_file), state: :valid)
         :valid
       rescue Configuration::Loader::MissingReviewCommandError => e

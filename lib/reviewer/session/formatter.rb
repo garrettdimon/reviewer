@@ -36,6 +36,7 @@ module Reviewer
 
         output.newline
         error.advice.each { |line| printer.puts(:muted, line) }
+        warnings(error.warnings)
         nothing_ran(:failure, XMARK, error.problem)
       end
 
@@ -67,6 +68,7 @@ module Reviewer
       def early_ending(ending)
         output.newline
         ending.details.each { |line| printer.puts(:muted, line) }
+        warnings(ending.tools.warnings)
         nothing_ran(:muted, '-', ending.message)
       end
 
@@ -76,6 +78,8 @@ module Reviewer
       def no_configuration = nothing_ran(:muted, '-', 'There is no .reviewer.yml')
 
       private
+
+      def warnings(found) = found.to_a.each { |warning| printer.puts(:warning, warning.warning) }
 
       # The last line when no tool was tried. A message can hold line breaks, which would split it, or
       # a name in the locale's encoding, which can't be joined to the mark.

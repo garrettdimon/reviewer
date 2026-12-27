@@ -2,6 +2,7 @@
 
 require 'yaml'
 
+require_relative 'oversights'
 require_relative 'problems'
 require_relative 'syntax_hint'
 
@@ -51,6 +52,11 @@ module Reviewer
 
         validate_configuration
       end
+
+      # What's in the file but ignored, such as a misspelled setting
+      #
+      # @return [Array<Problem>] none when Reviewer uses everything
+      def warnings = @warnings ||= Oversights.new(configuration, file: file).to_a
 
       # Converts the loader to its configuration hash
       #

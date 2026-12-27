@@ -28,6 +28,9 @@ module Reviewer
 
       def to_s = [("Line #{line}" if line), message].compact.join(': ')
 
+      # @return [String] the problem on its own line, for a file that can be used
+      def warning = "#{Configuration::DEFAULT_CONFIG_FILE_NAME}#{" line #{line}" if line}: #{message}"
+
       # @return [Hash] the problem for the JSON error report
       def to_h = { line: line, tool: tool, setting: setting, message: message }.compact
 

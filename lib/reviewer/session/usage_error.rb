@@ -16,11 +16,14 @@ module Reviewer
     #   @return [String, nil] what may have been meant, which JSON keeps apart from the message
     # @!attribute problems
     #   @return [Array<Configuration::Problem>, nil] each problem in the configuration file
-    UsageError = Struct.new(:code, :problem, :fix, :suggestions, :hint, :problems, keyword_init: true) do
+    # @!attribute warnings
+    #   @return [Array<Configuration::Problem>, nil] what's ignored in the configuration file
+    UsageError = Struct.new(:code, :problem, :fix, :suggestions, :hint, :problems, :warnings, keyword_init: true) do
       # @return [Hash] the documented JSON error report
       def to_h
         message = [problem, *each_problem, fix].compact.join('. ')
         Report.error(code: code, message: message, suggestions: suggestions, hint: hint, problems: problems&.map(&:to_h))
+              .merge(Report.warnings_data(warnings))
       end
 
       # @return [Array<String>] what to do about it, one line each
