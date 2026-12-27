@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
 require 'test_helper'
-require_relative '../support/forked_cli'
+require_relative '../support/quick_cli'
 
 module Reviewer
   # Bugs in Reviewer have mostly been combinations that no single example covered. These try every combination of a
   # few parts, and check what has to be true for all of them.
   class CombinationsCLITest < Minitest::Test
-    include ForkedCLI
+    include QuickCLI
 
     parallelize_me!
 
