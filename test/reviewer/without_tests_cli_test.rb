@@ -63,6 +63,16 @@ module Reviewer
       end
     end
 
+    def test_a_file_named_like_a_test_runs_itself_and_is_not_named
+      with_project(TESTS, files: FILES.merge('app/ab_test.rb' => '')) do |directory|
+        report = rvw(directory, '-f', 'app/ab_test.rb', '--json').json
+
+        assert_equal ['app/ab_test.rb'], report['tools'].first['files']
+        refute report['request'].key?('without_tests')
+        refute_includes rvw(directory, '-f', 'app/ab_test.rb').stdout, 'No matching test'
+      end
+    end
+
     def test_nothing_is_said_unless_a_selected_tool_looks_for_tests
       with_project(TESTS + LINT, files: FILES) do |directory|
         refute_includes rvw(directory, 'lint', '-f', CHANGED).stdout, 'No matching test'
