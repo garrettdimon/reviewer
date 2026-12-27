@@ -42,7 +42,7 @@ module Reviewer
 
         assert_equal 0, doctor.exit_status
         assert_match(/Line 2: `require` for 'lint'/, doctor.stdout)
-        assert_equal ['require'], rvw(directory, '--capabilities').json['warnings'].map { |warning| warning['setting'] }
+        assert_equal(['require'], rvw(directory, '--capabilities').json['warnings'].map { |warning| warning['setting'] })
       end
     end
 
