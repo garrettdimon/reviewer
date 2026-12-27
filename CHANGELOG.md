@@ -42,7 +42,7 @@ Check these first:
 - **File selection:** Git keywords work from a subfolder and with quotes, backslashes or spaces in file names. Patterns
   such as `*.{js,ts}` match. Paths such as `./lib/user.rb` and `testing.rb` map to their tests, and tests in
   `test/lib` or `spec/lib` are found. A source file named like a test, such as `app/models/ab_test.rb`, runs its own
-  test. `prepare` commands aren't given files.
+  test when it has one. `prepare` commands aren't given files.
 - **`prepare` commands:** when one fails, the end of the run says that tool's results may be out of date, JSON has
   `failed_preparation`, and the next run tries it again. The failure used to be hidden for six hours. It doesn't
   change the exit status.
