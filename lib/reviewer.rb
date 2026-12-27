@@ -9,6 +9,7 @@ require_relative 'reviewer/configuration'
 require_relative 'reviewer/configuration/loader'
 require_relative 'reviewer/context'
 require_relative 'reviewer/history'
+require_relative 'reviewer/project_path'
 require_relative 'reviewer/tool'
 require_relative 'reviewer/tools'
 

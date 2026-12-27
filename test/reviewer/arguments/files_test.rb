@@ -60,23 +60,23 @@ module Reviewer
           keywords: keywords_array
         )
 
-        stub_git_success("lib/reviewer.rb\n") do
+        stub_git_success("lib/reviewer.rb\0") do
           assert_equal staged_files, files.to_a
         end
       end
 
       def test_git_keywords_preserve_deleted_paths
         commands = {
-          staged: 'git -c core.quotePath=false --no-pager diff --staged --name-only',
-          unstaged: 'git -c core.quotePath=false --no-pager diff --name-only',
-          modified: 'git -c core.quotePath=false --no-pager diff --name-only HEAD'
+          staged: 'git --no-pager diff --name-only --relative -z --staged',
+          unstaged: 'git --no-pager diff --name-only --relative -z',
+          modified: 'git --no-pager diff --name-only --relative -z HEAD'
         }
 
         commands.each do |keyword, expected_command|
           command = nil
           git = lambda do |*words|
             command = words.join(' ')
-            ["deleted.rb\nkept.rb\n", '', MockStatus.new(true, 0)]
+            ["deleted.rb\0kept.rb\0", '', MockStatus.new(true, 0)]
           end
 
           Open3.stub(:capture3, git) do
@@ -193,7 +193,7 @@ module Reviewer
           keywords: keywords_array
         )
 
-        stub_git_success("lib/reviewer.rb\n") do
+        stub_git_success("lib/reviewer.rb\0") do
           assert_equal full_files_array.sort, files.to_a
         end
       end
@@ -201,7 +201,7 @@ module Reviewer
       def test_generating_files_from_unstaged_keyword
         files = Files.new(provided: [], keywords: %w[unstaged])
 
-        stub_git_success("lib/reviewer.rb\n") do
+        stub_git_success("lib/reviewer.rb\0") do
           assert_equal ['lib/reviewer.rb'], files.to_a
         end
       end
@@ -209,7 +209,7 @@ module Reviewer
       def test_generating_files_from_modified_keyword
         files = Files.new(provided: [], keywords: %w[modified])
 
-        stub_git_success("lib/reviewer.rb\nlib/reviewer/output.rb\n") do
+        stub_git_success("lib/reviewer.rb\0lib/reviewer/output.rb\0") do
           assert_equal ['lib/reviewer.rb', 'lib/reviewer/output.rb'], files.to_a
         end
       end
@@ -217,14 +217,14 @@ module Reviewer
       def test_generating_files_from_untracked_keyword
         files = Files.new(provided: [], keywords: %w[untracked])
 
-        stub_git_success("new_file.rb\n") do
+        stub_git_success("new_file.rb\0") do
           assert_equal ['new_file.rb'], files.to_a
         end
       end
 
       def test_records_the_first_git_error
         failed, passed = [128, 0].map { |status| MockProcessStatus.new(exitstatus: status) }
-        runs = [['', "fatal: first\nmore detail\n", failed], ["a.rb\n", '', passed], ['', 'fatal: last', failed]]
+        runs = [['', "fatal: first\nmore detail\n", failed], ["a.rb\0", '', passed], ['', 'fatal: last', failed]]
         files = Files.new(keywords: %w[staged unstaged untracked])
 
         Open3.stub(:capture3, ->(*) { runs.shift }) do
@@ -261,7 +261,7 @@ module Reviewer
       end
 
       def test_has_no_git_error_when_git_lists_the_files
-        stub_git_success("a.rb\n") { assert_nil Files.new(keywords: %w[staged]).git_error }
+        stub_git_success("a.rb\0") { assert_nil Files.new(keywords: %w[staged]).git_error }
         assert_nil Files.new(provided: %w[a.rb]).git_error
       end
 

@@ -54,6 +54,31 @@ module Reviewer
         assert_raises(Loader::MissingReviewCommandError) { Loader.new(file: 'test/fixtures/files/test_commands_no_review_command.yaml') }
       end
 
+      def test_file_settings_must_be_text
+        { pattern: ['*.rb', '*.js'], separator: 1, flag: ['--files'] }.each do |setting, value|
+          Tempfile.create('reviewer.yml') do |file|
+            file.write({ 'lint' => { 'commands' => { 'review' => 'x' }, 'files' => { setting.to_s => value } } }.to_yaml)
+            file.close
+
+            error = assert_raises(Loader::InvalidConfigurationError) { Loader.new(file: file.path) }
+            assert_match(/'lint' has a 'files.#{setting}' setting that isn't text/, error.message)
+          end
+        end
+      end
+
+      # The first file would be run in place of a blank command
+      def test_file_commands_must_be_commands
+        { review: ' ', format: ['x'] }.each do |setting, value|
+          Tempfile.create('reviewer.yml') do |file|
+            file.write({ 'lint' => { 'commands' => { 'review' => 'x' }, 'files' => { setting.to_s => value } } }.to_yaml)
+            file.close
+
+            error = assert_raises(Loader::InvalidConfigurationError) { Loader.new(file: file.path) }
+            assert_match(/'lint' has a 'files.#{setting}' setting that isn't a command/, error.message)
+          end
+        end
+      end
+
       private
 
       def config_file = Reviewer.configuration.file

@@ -173,14 +173,6 @@ module Reviewer
       file_resolver.resolve(files)
     end
 
-    # Determines if this tool should be skipped because files were requested but none match
-    # @param files [Array<String>] the requested files
-    #
-    # @return [Boolean] true if files were requested but none match after resolution
-    def skip_files?(files)
-      file_resolver.skip?(files)
-    end
-
     private
 
     def file_resolver

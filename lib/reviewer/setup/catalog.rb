@@ -28,7 +28,7 @@ module Reviewer
           commands: {
             install: 'bundle exec gem install rubocop',
             review: 'bundle exec rubocop --parallel',
-            format: 'bundle exec rubocop --auto-correct'
+            format: 'bundle exec rubocop --autocorrect'
           },
           files: { flag: '', separator: ' ', pattern: '*.rb' },
           detect: {
@@ -152,7 +152,11 @@ module Reviewer
             review: 'npx eslint .',
             format: 'npx eslint . --fix'
           },
-          files: { flag: '', separator: ' ', pattern: '*.js' },
+          files: {
+            review: 'npx eslint',
+            format: 'npx eslint --fix',
+            flag: '', separator: ' ', pattern: '*.js'
+          },
           detect: {
             executables: %w[eslint],
             files: %w[.eslintrc .eslintrc.js .eslintrc.json .eslintrc.yml eslint.config.js eslint.config.mjs]
@@ -179,7 +183,11 @@ module Reviewer
             review: 'npx stylelint "**/*.css"',
             format: 'npx stylelint "**/*.css" --fix'
           },
-          files: { flag: '', separator: ' ', pattern: '*.css' },
+          files: {
+            review: 'npx stylelint',
+            format: 'npx stylelint --fix',
+            flag: '', separator: ' ', pattern: '*.css'
+          },
           detect: {
             executables: %w[stylelint],
             files: %w[.stylelintrc .stylelintrc.js .stylelintrc.json .stylelintrc.yml]
@@ -205,7 +213,11 @@ module Reviewer
             review: 'npx @biomejs/biome check .',
             format: 'npx @biomejs/biome check . --fix'
           },
-          files: { flag: '', separator: ' ', pattern: '*.js' },
+          files: {
+            review: 'npx @biomejs/biome check',
+            format: 'npx @biomejs/biome check --fix',
+            flag: '', separator: ' ', pattern: '*.js'
+          },
           detect: {
             executables: %w[biome @biomejs/biome],
             files: %w[biome.json biome.jsonc]

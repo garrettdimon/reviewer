@@ -29,6 +29,13 @@ module Reviewer
         assert_equal "WITH_SPACES='with spaces' WORD=second INTEGER=1 BOOLEAN=true ls -b", cmd.to_s
       end
 
+      # Its command isn't about files, and could read them as something else, as with `yarn install a.js`
+      def test_prepare_command_is_never_given_files
+        settings = Tool::Settings.new(:js, config: { commands: { prepare: 'yarn install' }, files: {} })
+
+        assert_equal 'yarn install', Command::String.new(:prepare, tool_settings: settings, files: ['a.js']).to_s
+      end
+
       def test_review_command_generates_correct_string
         cmd = Command::String.new(:review, tool_settings: @settings)
 

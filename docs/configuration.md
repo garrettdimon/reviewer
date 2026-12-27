@@ -70,7 +70,7 @@ bundle_audit:
 |---|---|
 | `commands.review` | Required command used by `rvw` |
 | `commands.format` | Command used by `fmt`; tools without one are skipped during formatting |
-| `commands.prepare` | Runs before review or format at most once every six hours; failed attempts are cached too, but one that exists and can't be started fails the tool and is tried again |
+| `commands.prepare` | Runs before review or format at most once every six hours, and is never given files; failed attempts are cached too, but one that exists and can't be started fails the tool and is tried again |
 | `commands.install` | Recovery hint that Reviewer may display; Reviewer does not execute it |
 | `commands.max_exit_status` | Highest review-command status considered successful; defaults to `0`. A command that's killed or can't be started always fails, unless it was one of several in a command such as `a && b` |
 
@@ -135,8 +135,10 @@ selectors, and failed-run precedence.
 
 Slashless patterns match each path's basename. Patterns containing `/` match normalized
 repository-relative paths with pathname semantics. In path patterns, `**/` crosses directory
-boundaries while bare `**` does not; brace alternatives such as `'{lib,test}/**/*.rb'` are
-supported. Source-to-test mapping runs before filtering, nonexistent resolved paths are omitted,
+boundaries while bare `**` does not. Brace alternatives such as `'*.{js,ts}'` and
+`'{lib,test}/**/*.rb'` work in both kinds. A path can also start with `./` or be a full path into the
+project. Wildcards skip names that start with a dot, as in a shell: `*.yml` leaves out `.rubocop.yml`.
+Source-to-test mapping runs before filtering, nonexistent resolved paths are omitted,
 and resolver output retains each matched path's original form. Reviewer shell-escapes each resolved
 path when appending it to the command.
 

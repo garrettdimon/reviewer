@@ -73,9 +73,10 @@ module Reviewer
     end
 
     def run_json(command_type, current_tools)
-      strategy = runner_strategy(current_tools)
-      report = Batch.new(command_type, current_tools, strategy: strategy, context: context).run
-      puts JSON.pretty_generate(report.to_h(request: arguments.request))
+      report = run_batch(command_type, current_tools, runner_strategy(current_tools))
+      request = arguments.request
+      request[:not_files] = report.not_files if report.not_files.any?
+      puts JSON.pretty_generate(report.to_h(request: request))
       report.exit_code
     end
 
@@ -83,11 +84,19 @@ module Reviewer
       show_run_summary(current_tools, command_type)
 
       strategy = runner_strategy(current_tools)
-      report = Batch.new(command_type, current_tools, strategy: strategy, context: context).run
+      report = run_batch(command_type, current_tools, strategy)
       Report::Formatter.new(report, output: output).print if arguments.format == :summary
       show_closing(report, strategy)
 
       report.exit_code
+    end
+
+    # Checks the requested paths first, because a tool can remove a file
+    def run_batch(command_type, current_tools, strategy)
+      not_files = arguments.files.not_files
+      Batch.new(command_type, current_tools, strategy: strategy, context: context).run.tap do |report|
+        report.record_not_files(not_files)
+      end
     end
 
     def json_output?

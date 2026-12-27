@@ -94,10 +94,11 @@ module Reviewer
       # @return [Boolean] true if it's a review command and it has flags configured
       def flags? = command_type == :review && tool_settings.flags.any?
 
-      # Determines whether files should be appended to the command
+      # Determines whether files should be appended to the command. A `prepare` command isn't about files,
+      # and could read them as something else.
       #
       # @return [Boolean] true if tool supports files and files were provided
-      def files_applicable? = tool_settings.supports_files? && files.any?
+      def files_applicable? = command_type != :prepare && tool_settings.supports_files? && files.any?
     end
   end
 end

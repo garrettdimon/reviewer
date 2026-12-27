@@ -32,12 +32,12 @@ module Reviewer
       end
       alias :== eql?
 
+      # Whether the tool runs only when it's asked for. YAML reads a quoted false as text.
+      #
+      # @return [Boolean] true if the tool is left out of a run of every tool
       def skip_in_batch?
-        if config.key?(:skip_in_batch)
-          config.fetch(:skip_in_batch) { false }
-        else
-          config.fetch(:disabled) { false }
-        end
+        value = config.fetch(:skip_in_batch) { config.fetch(:disabled, false) }
+        value.to_s == 'false' ? false : value
       end
 
       # Whether the run should fail when this tool is selected but isn't installed

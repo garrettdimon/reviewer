@@ -47,6 +47,12 @@ module Reviewer
         refute @settings.skip_in_batch?
       end
 
+      def test_skip_in_batch_reads_a_quoted_false
+        @config[:skip_in_batch] = 'false'
+
+        refute @settings.skip_in_batch?
+      end
+
       def test_skip_in_batch_reads_new_key
         @config[:skip_in_batch] = true
         @settings = Settings.new(@tool, config: @config)

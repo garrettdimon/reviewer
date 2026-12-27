@@ -43,7 +43,7 @@ rubocop:
   tags: [ruby, syntax]
   commands:
     review: bundle exec rubocop --parallel
-    format: bundle exec rubocop --auto-correct
+    format: bundle exec rubocop --autocorrect
   files:
     flag: ""
     separator: " "

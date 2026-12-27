@@ -23,6 +23,12 @@ module Reviewer
         summary: [Hash, NilClass]
       }.freeze
 
+      # Settings under `files` that have to be text
+      FILE_SETTINGS = %i[flag separator pattern].freeze
+
+      # Commands under `files` that replace the main ones when files are requested
+      FILE_COMMANDS = %i[review format].freeze
+
       attr_reader :configuration, :file
 
       # Creates a loader instance for the configuration file
@@ -63,6 +69,7 @@ module Reviewer
         raise InvalidConfigurationError, "Tools configuration file (#{file}) commands must contain mappings" unless command_mappings?
 
         validate_settings
+        validate_file_settings
         require_review_commands
       end
 
@@ -73,6 +80,15 @@ module Reviewer
         require_setting(:tags, 'a list') { |tool| !tool[:tags].is_a?(Hash) }
         require_setting(:max_exit_status, 'a number') { |tool| max_exit_status(tool).is_a?(Numeric) }
         require_setting(:required, 'true or false') { |tool| [true, false].include?(tool.fetch(:required, false)) }
+      end
+
+      def validate_file_settings
+        FILE_SETTINGS.each do |setting|
+          require_setting("files.#{setting}", 'text') { |tool| [::String, NilClass].include?(tool.dig(:files, setting).class) }
+        end
+        FILE_COMMANDS.each do |setting|
+          require_setting("files.#{setting}", 'a command') { |tool| tool.dig(:files, setting).nil? || command?(tool.dig(:files, setting)) }
+        end
       end
 
       def require_setting(setting, expected)
@@ -90,10 +106,8 @@ module Reviewer
 
       def max_exit_status(tool) = tool.fetch(:commands, {}).fetch(:max_exit_status, 0)
 
-      def review_command?(tool)
-        review = tool.dig(:commands, :review)
-        review.is_a?(::String) && !review.strip.empty?
-      end
+      def review_command?(tool) = command?(tool.dig(:commands, :review))
+      def command?(value) = value.is_a?(::String) && !value.strip.empty?
 
       def require_review_commands
         return if review_commands_present?

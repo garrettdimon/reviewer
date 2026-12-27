@@ -7,7 +7,8 @@ module Reviewer
   class Command
     include Tool::Conversions
 
-    SEED_SUBSTITUTION_VALUE = '$SEED'
+    # What a seed replaces. In a file's name, the dollar sign is escaped.
+    SEED = /(?<!\\)\$SEED/
 
     attr_reader :tool, :arguments, :history
     private :arguments, :history
@@ -71,7 +72,8 @@ module Reviewer
     # @return [Array<String>] the paths in the command string, none for a tool that can't accept them
     def files = tool.supports_files? ? target_files : []
 
-    # Gets the list of files to target for this command, resolved by the tool
+    # Gets the list of files to target for this command, resolved by the tool. Decided once: if a `prepare`
+    # command removes them all, looking again would leave none and widen the command to the whole project.
     #
     # @return [Array<String>] the list of files from arguments, resolved by tool
     def target_files
@@ -89,7 +91,7 @@ module Reviewer
     def skip_reason
       return :does_not_accept_files if explicit_files.any? && !tool.supports_files?
 
-      :no_matching_files if tool.skip_files?(requested_files)
+      :no_matching_files if requested_files.any? && target_files.empty?
     end
 
     # Returns a summary hash for run display, or nil if this command should be skipped
@@ -125,17 +127,17 @@ module Reviewer
       history.get(tool.key, :last_failed_files) || []
     end
 
-    # The version of the command with the SEED_SUBSTITUTION_VALUE replaced
+    # The version of the command with `$SEED` replaced
     #
-    # @return [String] the command string with the SEED_SUBSTITUTION_VALUE replaced
+    # @return [String] the command string with a number in place of `$SEED`
     def seeded_string
       # Update the string with the memoized seed value
-      raw_string.gsub(SEED_SUBSTITUTION_VALUE, seed.to_s)
+      raw_string.gsub(SEED, seed.to_s)
     end
 
-    # Determines if the raw command string has a SEED_SUBSTITUTION_VALUE that needs replacing
+    # Determines if the raw command string has a `$SEED` that needs replacing
     #
-    # @return [Boolean] true if the raw command string contains the SEED_SUBSTITUTION_VALUE
-    def seed_substitution? = raw_string.include?(SEED_SUBSTITUTION_VALUE)
+    # @return [Boolean] true if the raw command string contains `$SEED`
+    def seed_substitution? = raw_string.match?(SEED)
   end
 end

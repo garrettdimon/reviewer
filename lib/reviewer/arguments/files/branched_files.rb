@@ -53,11 +53,11 @@ module Reviewer
 
         def select
           merge_base = find_merge_base
-          changed = merge_base && lookup(%W[diff --name-only #{merge_base}])
-          untracked = changed && lookup(%w[ls-files --others --exclude-standard])
+          changed = merge_base && lookup([*GitPaths::DIFF, merge_base.strip])
+          untracked = changed && lookup(GitPaths::UNTRACKED)
           return unless untracked
 
-          (changed.split("\n") + untracked.split("\n")).reject(&:empty?)
+          GitPaths.parse(changed) + GitPaths.parse(untracked)
         end
 
         def find_merge_base
@@ -66,12 +66,11 @@ module Reviewer
         end
 
         # Git exits 1 when a ref or merge base doesn't exist. Any other failure is reported with git's
-        # own message, since the fix for an absent ref wouldn't apply to it. Output is read as UTF-8
-        # with paths unescaped, like the other git keywords.
+        # own message, since the fix for an absent ref wouldn't apply to it.
         def lookup(options, when_absent: :git_error)
-          stdout, stderr, status = Open3.capture3('git', '-c', 'core.quotePath=false', '--no-pager', *options)
+          stdout, stderr, status = Open3.capture3('git', '--no-pager', *options)
           case status.exitstatus
-          when 0 then Shell::Result.decode(stdout).strip
+          when 0 then stdout
           when 1 then record_missing(when_absent, stderr)
           else record_missing(:git_error, stderr)
           end
