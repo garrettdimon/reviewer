@@ -14,6 +14,7 @@ class DocumentationTest < Minitest::Test
     docs/usage.md
     docs/configuration.md
     docs/recipes.md
+    docs/upgrading.md
     docs/CONTRIBUTING.md
   ].freeze
   MAINTAINED_MARKDOWN = ['README.md', *DOCUMENTATION_PAGES].freeze

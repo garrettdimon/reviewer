@@ -13,6 +13,7 @@ Reviewer selects, composes, and runs them.
 - [Configuration](configuration.md) — the complete `.reviewer.yml` reference and command-composition
   rules.
 - [Recipes](recipes.md) — small configurations for common workflows.
+- [Upgrading](upgrading.md) — what to check when moving to a new version.
 - [Contributing](CONTRIBUTING.md) — develop and contribute to Reviewer.
 
 For Ruby classes and methods, see the [Reviewer API reference](https://www.rubydoc.info/gems/reviewer).

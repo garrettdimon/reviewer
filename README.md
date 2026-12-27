@@ -77,6 +77,7 @@ command composition, and file targeting.
 - [Documentation index](docs/README.md)
 - [Usage](docs/usage.md)
 - [Recipes](docs/recipes.md)
+- [Upgrading](docs/upgrading.md)
 - [Contributing](docs/CONTRIBUTING.md)
 - [Ruby API reference](https://www.rubydoc.info/gems/reviewer)
 

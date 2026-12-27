@@ -24,6 +24,9 @@ dependencies:
 bin/setup
 ```
 
+The dogfood tools, such as Reek and Flog, are in an optional Gemfile group that `bin/setup` turns on for
+your checkout. If `rvw` stops with `can't find executable`, run `bin/setup` again.
+
 Use `bin/console` for an interactive Ruby session. Run the local executable with `exe/rvw` when
 exercising the CLI from the repository.
 

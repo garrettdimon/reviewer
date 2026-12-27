@@ -244,7 +244,7 @@ A tool also includes these fields when they apply:
 | Field | Meaning |
 |---|---|
 | `reason` | Why the tool didn't run: `no_matching_files`, `does_not_accept_files`, `command_not_found`, or `earlier_failure` |
-| `files` | The paths its command was given, after mapping and filtering. Absent when it was given none |
+| `files` | The paths its command was given, after mapping and filtering. Absent when it was given none. If a `prepare` command couldn't start, the paths the tool would have been given |
 | `required` | `true` when the tool is [configured as required](configuration.md#tool-order-and-selection) |
 | `install` | How to install a missing tool: its `install` command, or its `install` link |
 
@@ -304,8 +304,8 @@ the last failure, recent timings, and when each `prepare` command last ran. It b
 add it to `.gitignore`. To start over, delete it.
 
 When Reviewer can't read or save the file, a run still finishes with its own result and warns on standard
-error. `rvw failed` and `fmt failed` exit 2 instead, before any tool runs, because a failure could be
-missing from the file.
+error. `rvw failed` and `fmt failed` check the file first and exit 2 before any tool runs, because a
+failure could be missing from it. If saving fails after a retry has run, the retry keeps its own result.
 
 ## Exit statuses
 

@@ -153,12 +153,14 @@ Doctor never writes `.reviewer.yml`. Missing or invalid configuration is reporte
 
 ## Existing configurations and deprecated init
 
-Existing `.reviewer.yml` files remain valid and unchanged; no migration is required. Keep customized,
-pinned, Yarn, pnpm, or other project-specific commands rather than deleting the file to regenerate it.
+Reviewer never changes an existing `.reviewer.yml`. Before moving to a new version, check the
+[upgrade guide](upgrading.md) for settings that need an edit. Keep
+customized, pinned, Yarn, pnpm, or other project-specific commands rather than deleting the file to
+regenerate it.
 
-`rvw init` remains available for one deprecation cycle and retains its existing generation behavior.
-It now prints a warning directing setup work to Doctor. Generated files are ordinary project-owned
-configuration and may be edited like any other `.reviewer.yml`.
+`rvw init` remains available for one deprecation cycle. It prints a warning directing setup work to
+Doctor. Generated files are ordinary project-owned configuration and may be edited like any other
+`.reviewer.yml`.
 
 ## Run the first review
 
