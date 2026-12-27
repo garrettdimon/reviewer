@@ -30,6 +30,8 @@ Start with the settings to edit, then run `rvw` and look up anything that fails 
 
 - **`skip_in_batch: "false"` or `disabled: "false"`, with quotes:** this turned the tool off. It now runs, and its `format` command can
   change files when you run `fmt`. To keep the tool off, use `skip_in_batch: true`.
+- **An `env` or `flags` value that adds to the command, such as `a|tee` or `a;b`:** the tool now gets the value as
+  written. Put the extra command in the tool's `review` command.
 - **A `required` key on a tool:** Reviewer used to ignore it. It's now a setting, and must be `true` or `false`.
 - **`pstore` limited to 0.2 in your Gemfile:** Reviewer now needs pstore 0.3. With that limit, Bundler stays on
   Reviewer 1.2.0 without an error. Raise the limit, then run `bundle update reviewer`.

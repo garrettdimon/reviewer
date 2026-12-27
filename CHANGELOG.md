@@ -43,8 +43,8 @@ Check these first:
 - **`prepare` commands:** when one fails, the end of the run says that tool's results may be out of date, JSON has
   `failed_preparation`, and the next run tries it again. The failure used to be hidden for six hours. It doesn't
   change the exit status.
-- **`env` and `flags` values:** one with both a space and an apostrophe reaches the tool as written. It used to break
-  the command, which could report the tool as not installed and exit 0.
+- **`env` and `flags` values:** one with both a space and an apostrophe, or with a character such as `|`, `;` or `&`,
+  reaches the tool as written. It used to break the command, which could pass or report the tool as not installed.
 - **Tool selection:** tools run in the order they have in `.reviewer.yml`, also when names and tags are combined.
   `skip_in_batch: "false"`, with quotes, no longer turns a tool off.
 - **Output:** a failure no longer clears the terminal. Errors from Rake, from missing tools and in `--format summary`

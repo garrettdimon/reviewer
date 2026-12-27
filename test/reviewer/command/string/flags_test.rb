@@ -30,6 +30,22 @@ module Reviewer
           assert_equal ['--name', value], Shellwords.split(flags.to_s)
         end
 
+        def test_a_value_with_shell_operators_is_kept_whole
+          ['/save|load$/', 'a;b', 'a&b', 'a>b', 'a(b)', "a\tb", '#slow'].each do |value|
+            flags = Reviewer::Command::String::Flags.new({ name: value })
+
+            assert_equal "--name '#{value}'", flags.to_s
+          end
+        end
+
+        def test_a_value_that_uses_shell_syntax_is_left_alone
+          ['$HOME', '~/reports', '*.rb', "'a|b'", '"a|b"', 'a\|b', '$(date;id)', '${A}|b', "it's"].each do |value|
+            flags = Reviewer::Command::String::Flags.new({ name: value })
+
+            assert_equal "--name #{value}", flags.to_s
+          end
+        end
+
         def test_properly_format_single_letter_flags
           assert_includes @flags.to_a, '-f true'
           assert_includes @flags.to_a, '-n'

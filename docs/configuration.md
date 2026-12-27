@@ -158,12 +158,16 @@ tests:
     verbose:
 ```
 
-Environment keys are uppercased and prepended as `KEY=value`. Values containing spaces are quoted.
+Environment keys are uppercased and prepended as `KEY=value`.
 `$SEED` is replaced with a consistent random seed that `rvw failed` reuses.
 
 Flags apply only to review commands. A one-character key becomes a short flag such as `-v`; longer
-keys become long flags such as `--verbose`. Empty values produce a switch, and values containing
-spaces are quoted.
+keys become long flags such as `--verbose`. Empty values produce a switch.
+
+In `env` and `flags`, Reviewer quotes a value that has a space, a tab, a line break, or any of `|`, `&`, `;`,
+`<`, `>`, `(` and `)`, or that starts with `#`. The tool gets it as written, so `name: /save|load/` works. Without
+a space, a value can still use the shell's own syntax, such as `$HOME`, `*.rb` or its own quotes. Quote one that
+mixes the two yourself, such as `'"$HOME/a|b"'`.
 
 ## Tools that wait for input
 

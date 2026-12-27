@@ -40,6 +40,22 @@ module Reviewer
           assert_equal ["OPTS=#{value}"], Shellwords.split(env.to_s)
         end
 
+        def test_a_value_with_shell_operators_is_kept_whole
+          ['/save|load$/', 'a;b', 'a&b', 'a>b', 'a(b)', "a\tb", '#slow'].each do |value|
+            env = Reviewer::Command::String::Env.new({ opts: value })
+
+            assert_equal "OPTS='#{value}'", env.to_s
+          end
+        end
+
+        def test_a_value_that_uses_shell_syntax_is_left_alone
+          ['$HOME', '~/reports', '*.rb', "'a|b'", '"a|b"', 'a\|b', '$(date;id)', '${A}|b', "it's"].each do |value|
+            env = Reviewer::Command::String::Env.new({ opts: value })
+
+            assert_equal "OPTS=#{value}", env.to_s
+          end
+        end
+
         def test_excludes_unset_env_variables
           @env_pairs = {
             environment: 'production',
