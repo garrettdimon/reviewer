@@ -65,6 +65,12 @@ module Reviewer
         assert_equal [[5, "`env.a` for 'lint' #{twice}"]], warnings_in(tool("env:\n    a: b\n    a: c"))
       end
 
+      def test_a_name_repeated_in_settings_that_are_not_used_is_left_out
+        warnings = warnings_in(tool("env: {a: b, a: c}\n  env: {a: d}"))
+
+        assert_equal [[4, "`env` for 'lint' is in the file more than once. Only this one is used"]], warnings
+      end
+
       def test_a_merge_does_not_hide_a_repeated_name
         warnings = warnings_in(tool("<<: {name: a}\n  required: true\n  required: false\n  require: true"))
 
