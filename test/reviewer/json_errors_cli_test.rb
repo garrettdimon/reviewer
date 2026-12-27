@@ -64,6 +64,24 @@ module Reviewer
       end
     end
 
+    # As in 1.2, where false turned an optional setting off
+    def test_false_leaves_a_setting_out
+      config = <<~YAML
+        tests:
+          env: false
+          flags: false
+          commands: { review: echo, format: false, prepare: false, install: false }
+          files: { review: false, format: false, flag: false, separator: false, pattern: false, map_to_tests: false }
+          summary: { pattern: false, label: false }
+      YAML
+
+      with_project(config, files: { 'a.rb' => '' }) do |directory|
+        assert_equal 'echo a.rb', rvw(directory, '-f', 'a.rb', '--json').json.dig('tools', 0, 'command')
+        assert_equal 'No tools support the requested format command', fmt(directory, '--json').json['message']
+        assert_equal({ 'review' => 'echo' }, rvw(directory, 'doctor', '--json').json.dig('configured_tools', 0, 'commands'))
+      end
+    end
+
     def test_links_that_are_blank_or_text_do_not_crash_a_failure
       ['links:', 'links: https://example.com'].each do |setting|
         with_project("tests:\n  #{setting}\n  commands:\n    review: exit 1\n") do |directory|

@@ -38,7 +38,7 @@ module Reviewer
       private
 
       def configured_commands(tool)
-        tool.commands.slice(:review, :format, :prepare, :install)
+        %i[review format prepare install].select { |type| tool.command?(type) }.to_h { |type| [type, tool.commands[type]] }
       end
 
       def configured_files(tool)

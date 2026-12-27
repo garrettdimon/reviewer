@@ -15,10 +15,10 @@ module Reviewer
       # Raised when a configured tool is missing a required review command
       class MissingReviewCommandError < StandardError; end
 
-      # Only what can't be used is refused. A list of flags works, for example.
+      # Only what can't be used is refused. A list of flags works, for example, and false leaves a setting out.
       SETTING_TYPES = {
-        env: [Hash, Array, NilClass],
-        flags: [Hash, Array, NilClass],
+        env: [Hash, Array, NilClass, FalseClass],
+        flags: [Hash, Array, NilClass, FalseClass],
         files: [Hash, NilClass],
         summary: [Hash, NilClass]
       }.freeze
@@ -90,14 +90,14 @@ module Reviewer
       def validate_text_settings
         TEXT_SETTINGS.each do |group, settings|
           settings.each do |setting|
-            require_setting("#{group}.#{setting}", 'text') { |tool| [::String, NilClass].include?(tool.dig(group, setting).class) }
+            require_setting("#{group}.#{setting}", 'text') { |tool| [::String, NilClass, FalseClass].include?(tool.dig(group, setting).class) }
           end
         end
       end
 
       def validate_file_commands
         FILE_COMMANDS.each do |setting|
-          require_setting("files.#{setting}", 'a command') { |tool| tool.dig(:files, setting).nil? || command?(tool.dig(:files, setting)) }
+          require_setting("files.#{setting}", 'a command') { |tool| !tool.dig(:files, setting) || command?(tool.dig(:files, setting)) }
         end
       end
 

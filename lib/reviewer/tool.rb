@@ -64,7 +64,7 @@ module Reviewer
     # @param command_type [Symbol] one of the available command types defined in Command::TYPES
     #
     # @return [Boolean] true if the command type is configured and not blank
-    def command?(command_type) = !commands[command_type].to_s.strip.empty?
+    def command?(command_type) = !(commands[command_type] || '').strip.empty?
 
     # Determines if the tool can run a `install` command
     #
