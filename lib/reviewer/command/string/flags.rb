@@ -31,14 +31,12 @@ module Reviewer
         #
         # @return [Array<String>] array of all flag strings to use to when running the command
         def to_a
-          return flag_pairs.map { |name, value| flag(name, value) } if flag_pairs.is_a?(Hash)
-
-          flag_pairs.map { |item| flag(item, nil) }
+          flag_pairs.map { |name, value| flag(name, value) }
         end
 
         private
 
-        # An empty value makes a switch, such as `--verbose`
+        # An empty value makes a switch, such as `--verbose`. An item in a list has no value.
         def flag(name, value)
           name = name.to_s.chomp
           value = value.to_s.chomp

@@ -36,10 +36,7 @@ module Reviewer
         private
 
         def env(key, value)
-          key_str = key.to_s.strip
-          return nil if key_str.empty? || value.nil?
-
-          "#{key_str.upcase}=#{quote(value.to_s.chomp)}"
+          "#{key.to_s.strip.upcase}=#{quote(value.to_s.chomp)}" unless value.nil?
         end
       end
     end
