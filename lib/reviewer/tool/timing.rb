@@ -62,7 +62,7 @@ module Reviewer
       def record_timing(command, time)
         return unless time
 
-        timing = get_timing(command).take(4) << time.round(2)
+        timing = get_timing(command).last(4) << time.round(2)
 
         @history.set(@key, command.raw_string, timing)
       end

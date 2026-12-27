@@ -35,7 +35,7 @@ module Reviewer
       # without checking it
       def history_error
         problem = history.find_problem if arguments.keywords.failed?
-        usage_error('history_error', problem.to_s, "To retry failures, #{problem.fix}, then run `rvw`") if problem
+        usage_error('history_error', problem.to_s, "To retry failures, #{problem.fix}, then run the review that failed again") if problem
       end
 
       def usage_error(code, problem, fix = nil) = UsageError.new(code: code, problem: problem, fix: fix)

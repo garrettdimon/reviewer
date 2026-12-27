@@ -27,6 +27,8 @@ Check these first:
   report's `request` repeats what was asked for.
 - `Not a file:` for a `-f` path that is mistyped, deleted or has a line number, with `not_files` in JSON. These
   paths used to be ignored. They don't change the exit status.
+- `No matching test:` for a file under `app` or `lib` that `map_to_tests` finds no test for, with `without_tests` in
+  JSON. It doesn't change the exit status.
 - A suggested command when a file is given without `-f`.
 - A guide to using Reviewer in CI and with coding agents.
 - Tests on Ruby 4.1.
@@ -38,19 +40,23 @@ Check these first:
 - **`rvw failed`:** it passes only once everything that failed has passed. It stays within the files you asked for,
   unless one is gone or no longer matches, and reuses the seed that failed.
 - **File selection:** Git keywords work from a subfolder and with quotes, backslashes or spaces in file names. Patterns
-  such as `*.{js,ts}` match. Paths such as `./lib/user.rb` and `testing.rb` map to their tests. `prepare` commands
-  aren't given files.
+  such as `*.{js,ts}` match. Paths such as `./lib/user.rb` and `testing.rb` map to their tests, and tests in
+  `test/lib` or `spec/lib` are found. A source file named like a test, such as `app/models/ab_test.rb`, runs its own
+  test. `prepare` commands aren't given files.
 - **`prepare` commands:** when one fails, the end of the run says that tool's results may be out of date, JSON has
   `failed_preparation`, and the next run tries it again. The failure used to be hidden for six hours. It doesn't
   change the exit status.
-- **`env` and `flags` values:** one with both a space and an apostrophe reaches the tool as written. It used to break
-  the command, which could report the tool as not installed and exit 0.
+- **`env` and `flags` values:** one with both a space and an apostrophe, or with a character such as `|`, `;` or `&`,
+  reaches the tool as written. It used to break the command, which could pass or report the tool as not installed. This
+  includes `flags` written as a list.
 - **Tool selection:** tools run in the order they have in `.reviewer.yml`, also when names and tags are combined.
-  `skip_in_batch: "false"`, with quotes, no longer turns a tool off.
+  `skip_in_batch: "false"`, with quotes, no longer turns a tool off, and neither do `"no"`, `"off"`, `n` and `0`.
 - **Output:** a failure no longer clears the terminal. Errors from Rake, from missing tools and in `--format summary`
   are shown, and the last lines of long output aren't cut off.
-- **Configuration errors:** a setting of the wrong kind is explained and exits 2, in place of a backtrace. With `--json`,
-  configuration and option errors are JSON.
+- **Configuration errors:** a setting of the wrong kind is explained and exits 2, in place of a backtrace or a skipped
+  tool. So are a tool named with a number and a file that isn't UTF-8. With `--json`, configuration and option errors are
+  JSON.
+- **Estimated times:** they use a command's last five runs. The first four used to be kept for good.
 - **Crashes:** Ctrl-C ends a run with exit status 130 and no backtrace. Running one tool works without a terminal,
   such as in a sandbox. A `.reviewer_history.yml` that can't be read or saved gives a warning. `rvw failed`
   and `fmt failed` check it first and exit 2.

@@ -175,6 +175,12 @@ module Reviewer
       file_resolver.resolve(files)
     end
 
+    # Finds the source files this tool has no test for
+    # @param files [Array<String>] the requested files
+    #
+    # @return [Array<String>, nil] the files, or nil when the tool doesn't look for tests
+    def files_without_tests(files) = file_resolver.without_tests(files)
+
     private
 
     def file_resolver

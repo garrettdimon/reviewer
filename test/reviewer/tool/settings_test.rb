@@ -47,10 +47,13 @@ module Reviewer
         refute @settings.skip_in_batch?
       end
 
-      def test_skip_in_batch_reads_a_quoted_false
-        @config[:skip_in_batch] = 'false'
-
-        refute @settings.skip_in_batch?
+      def test_skip_in_batch_reads_every_way_to_write_true_or_false
+        { true => [true, 'true', 'yes', 'Yes', 'on', 'y', 1, '1'], false => [false, 'false', 'no', 'NO', 'off', 'n', 0, '0', nil, ''] }
+          .each do |expected, values|
+          values.each do |value|
+            assert_equal expected, Settings.new(@tool, config: { skip_in_batch: value }).skip_in_batch?, value.inspect
+          end
+        end
       end
 
       def test_skip_in_batch_reads_new_key

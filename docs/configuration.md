@@ -51,6 +51,8 @@ can't find. A package manager may use another status: `bundle exec` exits 1 for 
 bundle. That's an ordinary failure, so it fails the run with or without `required`, unless
 `max_exit_status` accepts the status.
 
+`skip_in_batch` also accepts `yes`, `no`, `on` and `off`. Anything else is an error.
+
 `disabled` is deprecated. Existing configurations still treat `disabled: true` as
 `skip_in_batch: true`, but `skip_in_batch` wins when both keys are present. Replace `disabled` when
 editing a configuration.
@@ -126,7 +128,7 @@ rubocop:
 | `files.flag` | Prefix before the resolved file list; empty means bare paths |
 | `files.separator` | Joins multiple shell-escaped paths; defaults to one space |
 | `files.pattern` | Keeps matching paths before the command runs |
-| `files.map_to_tests` | Maps Ruby source paths to existing `minitest` or `rspec` test paths |
+| `files.map_to_tests` | Maps Ruby source paths to existing `minitest` or `rspec` test paths: `lib/user.rb` to `test/user_test.rb` and `test/lib/user_test.rb`. A review names the files that have none |
 
 Only tools with a `files:` block receive resolved file arguments. File-scoped requests skip tools
 without one so `rvw staged`, `rvw modified`, and `rvw -f ...` cannot expand into full-project checks.
@@ -144,7 +146,8 @@ and resolver output retains each matched path's original form. Reviewer shell-es
 path when appending it to the command.
 
 Source-to-test mapping recognizes Ruby files under `app/` and `lib/`, preserves matching test files,
-and omits mapped paths that do not exist.
+and omits mapped paths that do not exist. A file in those folders that's named like a test, such as
+`app/models/ab_test.rb`, runs its own test when it has one, and otherwise runs itself.
 
 ## Environment and flags
 
@@ -158,12 +161,20 @@ tests:
     verbose:
 ```
 
-Environment keys are uppercased and prepended as `KEY=value`. Values containing spaces are quoted.
+Environment keys are uppercased and prepended as `KEY=value`.
 `$SEED` is replaced with a consistent random seed that `rvw failed` reuses.
 
 Flags apply only to review commands. A one-character key becomes a short flag such as `-v`; longer
-keys become long flags such as `--verbose`. Empty values produce a switch, and values containing
-spaces are quoted.
+keys become long flags such as `--verbose`. Empty values produce a switch. Each value is text or a number, not a
+list. For a flag that needs `=`, write `flags` as a list: `flags: [verbose, name=user]`. In a list, put
+your own quotes around a value with spaces.
+
+In `env` and `flags`, Reviewer quotes a value that a shell would otherwise split or cut short, so the tool gets
+it as written and `name: /save|load/` works. That covers a space, tab or line break, any of `|`, `&`, `;`, `<`,
+`>`, `(` and `)`, a `#` at the start of a flag, and an unclosed quote as in `it's`.
+
+Without a space, a value can still use the shell's own syntax, such as `$HOME`, `*.rb` or its own quotes. Quote
+one that mixes the two yourself, such as `'"$HOME/a|b"'`.
 
 ## Tools that wait for input
 
@@ -173,8 +184,8 @@ waiting. Run the tool with its own command when you need to type.
 Remove `debugger` lines before a review. Without input, Ruby's debugger can end a script early with exit
 status 0, and Reviewer can't tell that from a pass.
 
-A tool that opens a pager can still wait, because a pager reads the terminal itself. Turn the pager off in
-the tool's command, as with `brakeman --no-pager`, or use `rvw --json`.
+A pager or a password prompt can still wait, because it reads the terminal itself. Press Ctrl-C to stop it. Turn a
+pager off in the tool's command, as with `brakeman --no-pager`, or use `rvw --json`.
 
 ## Links and failure guidance
 

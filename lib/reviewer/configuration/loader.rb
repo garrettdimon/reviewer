@@ -71,10 +71,34 @@ module Reviewer
         raise InvalidConfigurationError, "Tools configuration file (#{file}) must contain a mapping of tools" unless tool_mappings?
         raise InvalidConfigurationError, "Tools configuration file (#{file}) commands must contain mappings" unless command_mappings?
 
+        validate_names
+        validate_characters
         validate_settings
+        validate_single_values
+        validate_switches
         validate_text_settings
         validate_file_commands
         require_review_commands
+      end
+
+      # YAML reads some names as something other than text, such as `1` or `yes`
+      def validate_names
+        names = configuration.keys.grep_v(Symbol)
+        return if names.empty?
+
+        raise InvalidConfigurationError, "A tool's name in `#{file}` is read as #{names.first.inspect}, not as text. Put the name in quotes"
+      end
+
+      # A command can't contain one
+      def validate_characters
+        invalid = configuration.find { |entry| null_character?(entry) }
+        return unless invalid
+
+        raise InvalidConfigurationError, "'#{invalid[0].to_s.delete("\0")}' has a null character in its settings in `#{file}`"
+      end
+
+      def null_character?(value)
+        value.is_a?(Enumerable) ? value.to_a.any? { |item| null_character?(item) } : value.to_s.include?("\0")
       end
 
       def validate_settings
@@ -83,7 +107,19 @@ module Reviewer
         end
         require_setting(:tags, 'a list') { |tool| !tool[:tags].is_a?(Hash) }
         require_setting(:max_exit_status, 'a number') { |tool| max_exit_status(tool).is_a?(Numeric) }
+      end
+
+      def validate_single_values
+        %i[env flags].each do |setting|
+          require_setting(setting, 'a mapping of single values') { |tool| !nested?(tool[setting]) }
+        end
+      end
+
+      # `disabled` is the older name for `skip_in_batch`, and is ignored when a tool has both
+      def validate_switches
         require_setting(:required, 'true or false') { |tool| [true, false].include?(tool.fetch(:required, false)) }
+        require_setting(:skip_in_batch, 'true or false') { |tool| switch?(tool[:skip_in_batch]) }
+        require_setting(:disabled, 'true or false') { |tool| tool.key?(:skip_in_batch) || switch?(tool[:disabled]) }
       end
 
       def validate_text_settings
@@ -106,6 +142,9 @@ module Reviewer
 
         raise InvalidConfigurationError, "'#{invalid[0]}' has a '#{setting}' setting that isn't #{expected} in `#{file}`"
       end
+
+      def switch?(value) = !Tool::Settings.switch(value).nil?
+      def nested?(value) = value.is_a?(Hash) ? value.values.any?(Enumerable) : Array(value).any?(Hash)
 
       def tool_mappings? = configuration.is_a?(Hash) && configuration.values.all?(Hash)
 
@@ -135,6 +174,8 @@ module Reviewer
         raise InvalidConfigurationError, "Tools configuration file (#{file}) uses unsupported YAML: #{e.message}"
       rescue Psych::SyntaxError => e
         raise InvalidConfigurationError, "Tools configuration file (#{file}) has a syntax error: #{e.message}"
+      rescue ArgumentError => e # Psych opens the file as UTF-8, which Ruby refuses for UTF-16
+        raise InvalidConfigurationError, "Tools configuration file (#{file}) has to be saved as UTF-8: #{e.message}"
       end
     end
   end

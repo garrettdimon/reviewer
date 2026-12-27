@@ -5,7 +5,7 @@
 Reviewer 1.2 could report a failed or incomplete check as a pass. 1.3 reports those as failures, so a run that
 used to pass can now fail. As with any failure, the tools after it don't run.
 
-Start with the settings to edit, then run `rvw` and look up anything that fails below.
+Start with the settings to edit, then run your usual review and look up anything that fails below.
 
 ### Settings to edit
 
@@ -28,8 +28,11 @@ Start with the settings to edit, then run `rvw` and look up anything that fails 
       format: npx @biomejs/biome check --fix
   ```
 
-- **`skip_in_batch: "false"` or `disabled: "false"`, with quotes:** this turned the tool off. It now runs, and its `format` command can
-  change files when you run `fmt`. To keep the tool off, use `skip_in_batch: true`.
+- **`skip_in_batch` or `disabled` set to `"false"`, `"no"` or `"off"` with quotes, or to `n` or `0`:** this turned the
+  tool off. It now runs, and its `format` command can change files when you run `fmt`. To keep the tool off, use
+  `skip_in_batch: true`.
+- **An `env` or `flags` value that adds to the command, such as `a|tee` or `a;b`:** the tool now gets the value as
+  written. Put the extra command in the tool's `review` command.
 - **A `required` key on a tool:** Reviewer used to ignore it. It's now a setting, and must be `true` or `false`.
 - **`pstore` limited to 0.2 in your Gemfile:** Reviewer now needs pstore 0.3. With that limit, Bundler stays on
   Reviewer 1.2.0 without an error. Raise the limit, then run `bundle update reviewer`.
@@ -44,7 +47,8 @@ Start with the settings to edit, then run `rvw` and look up anything that fails 
 - **A `prepare` command isn't allowed to start:** Reviewer could run the review anyway. Make the script
   executable.
 - **Files were skipped by mistake:** patterns such as `*.{js,ts}`, paths such as `./lib/user.rb` with
-  `map_to_tests`, and Git keywords in a subfolder now reach the files they should, so those checks can fail.
+  `map_to_tests`, source files with tests in `test/lib` or `spec/lib`, and Git keywords in a subfolder now reach
+  the files they should, so those checks can fail.
 - **A tool asks a question or stops at a breakpoint:** it gets no answer and ends. Running one tool used to wait.
   - Run the tool with its own command when you need to type.
   - Remove `debugger` lines. Without input, Ruby's debugger can end a script early with exit status 0, which
@@ -56,6 +60,10 @@ Start with the settings to edit, then run `rvw` and look up anything that fails 
 
 - **`.reviewer.yml` is invalid, or is missing when you use `--json`:** a missing file used to exit 0. So could an
   invalid one, such as when a `review` command was blank or the mistake was in a tool that didn't run.
+- **A setting in `.reviewer.yml` that Reviewer can't use:** these used to be ignored, skip the tool or break its command.
+  - `skip_in_batch` or `disabled` with other text, such as `disabled: too slow`. Use `true` and put the reason in a
+    comment.
+  - A list or mapping as a value inside `env` or `flags`, such as `only: [a, b]`. Write it as text: `only: a,b`.
 - **`-t` without a tag:** it was ignored, so `rvw -t` ran every tool.
 - **Git can't list your files:** `staged`, `unstaged`, `modified` and `untracked` stop before any tool runs. This
   includes running outside a repository, and `modified` before the first commit. Reviewer used to continue with
@@ -69,7 +77,7 @@ Start with the settings to edit, then run `rvw` and look up anything that fails 
   used to exit 0. After a full run fails, the retry that passes takes as long as a full run of that tool.
 - **A `.reviewer_history.yml` from 1.2 doesn't say which files each review checked.** The first `rvw failed` can
   check the whole project, and the first `fmt failed` can format it. To avoid that, delete the file and run
-  `rvw` first.
+  your usual review first.
 
 ### Scripts that read the output
 

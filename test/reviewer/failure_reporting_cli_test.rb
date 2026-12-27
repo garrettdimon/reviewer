@@ -24,9 +24,29 @@ module Reviewer
       end
     end
 
+    def test_a_setting_cannot_replace_the_exit_status_of_the_tool
+      %w[flags env].product(['/save|load/', 'a|cat']).each do |setting, value|
+        tool = { 'commands' => { 'review' => 'bin/tool' }, setting => { 'name' => value } }
+
+        with_project({ 'tool' => tool }.to_yaml, files: { 'bin/tool' => "#!/bin/sh\nexit 1\n" }) do |directory|
+          run = rvw(directory, '--json')
+
+          assert_equal [1, 'failed'], [run.exit_status, run.json.dig('tools', 0, 'state')], "#{setting}: #{value}"
+        end
+      end
+    end
+
     def test_a_silent_failure_says_how_to_see_terminal_output
       with_project(config('"false"')) do |directory|
         assert_match(/no output.*--raw/im, rvw(directory).stdout)
+      end
+    end
+
+    def test_apostrophes_in_two_settings_do_not_hide_the_command_between_them
+      tool = { 'commands' => { 'review' => 'bin/tool' }, 'env' => { 'name' => "it's" }, 'flags' => { 'name' => "it's" } }
+
+      with_project({ 'tool' => tool }.to_yaml, files: { 'bin/tool' => "#!/bin/sh\nexit 1\n" }) do |directory|
+        assert_equal 1, rvw(directory).exit_status
       end
     end
 

@@ -27,6 +27,16 @@ module Reviewer
       'an exit status that is not a number' => "tests:\n  commands:\n    review: echo\n    max_exit_status: '1'\n",
       'a setting that is not a mapping' => "tests:\n  files: a.rb\n  commands:\n    review: echo\n",
       'tags written as a mapping' => "tests:\n  tags: { slow: true }\n  commands:\n    review: echo\n",
+      'nested environment values' => "tests:\n  env: { opts: { seed: 13 } }\n  commands:\n    review: echo\n",
+      'a list of values for one flag' => "tests:\n  flags: { only: [a, b] }\n  commands:\n    review: echo\n",
+      'mappings in a list of flags' => "tests:\n  flags: [{ name: a }]\n  commands:\n    review: echo\n",
+      'a null character in a value' => "tests:\n  env: { opts: \"a\\0b\" }\n  commands:\n    review: echo\n",
+      'a null character in a command' => "tests:\n  commands:\n    review: \"echo a\\0b\"\n",
+      'a tool named with a number' => "1:\n  commands:\n    review: echo\n",
+      'a tool named with a word YAML reads as true' => "yes:\n  commands:\n    review: echo\n",
+      'a file saved as UTF-16' => "\uFEFFtests:\n  commands:\n    review: echo\n".encode('UTF-16LE'),
+      'skip_in_batch that is neither on nor off' => "tests:\n  skip_in_batch: maybe\n  commands:\n    review: echo\n",
+      'a reason in place of true for disabled' => "tests:\n  disabled: too slow\n  commands:\n    review: echo\n",
       'an unsupported value' => "tests:\n  since: 2026-01-01\n  commands:\n    review: echo\n",
       'an alias' => "a: &a\n  commands:\n    review: echo\nb: *a\n"
     }.freeze
@@ -52,6 +62,19 @@ module Reviewer
         with_project(config) do |directory|
           assert_error_report 'invalid_configuration', rvw(directory, '--json'), problem
         end
+      end
+    end
+
+    def test_a_name_that_yaml_reads_as_something_else_works_in_quotes
+      with_project("\"1\":\n  commands:\n    review: echo\n") do |directory|
+        assert_equal '1', rvw(directory, '1', '--json').json.dig('tools', 0, 'tool')
+        assert_equal 2, rvw(directory, '2').exit_status
+      end
+    end
+
+    def test_disabled_is_not_checked_when_skip_in_batch_replaces_it
+      with_project("tests:\n  skip_in_batch: false\n  disabled: too slow\n  commands:\n    review: echo\n") do |directory|
+        assert_equal 'passed', rvw(directory, '--json').json.dig('tools', 0, 'state')
       end
     end
 

@@ -38,6 +38,7 @@ module Reviewer
         print_not_run
         print_retry
         print_failed_preparation
+        print_without_tests
         print_not_files
         print_result
       end
@@ -94,6 +95,10 @@ module Reviewer
         return if unprepared.empty?
 
         printer.puts(:warning, "Couldn't prepare, so results may be out of date: #{names(unprepared)}")
+      end
+
+      def print_without_tests
+        printer.puts(:muted, "No matching test: #{report.without_tests.join(', ')}") if report.without_tests.any?
       end
 
       def print_not_files

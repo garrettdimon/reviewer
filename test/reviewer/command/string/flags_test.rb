@@ -30,6 +30,26 @@ module Reviewer
           assert_equal ['--name', value], Shellwords.split(flags.to_s)
         end
 
+        def test_a_value_that_starts_like_a_comment_is_quoted
+          assert_equal "--name '#slow'", Reviewer::Command::String::Flags.new({ name: '#slow' }).to_s
+        end
+
+        def test_a_listed_flag_keeps_how_it_was_written
+          {
+            'color' => '--color', 'q' => '-q', 'n 5' => '--n 5', 'seed 13' => '--seed 13', 'seed 13 --verbose' => '--seed 13 --verbose',
+            'name=a' => '--name=a', 'name="a b"' => '--name="a b"', 'name="a|b" --verbose' => '--name="a|b" --verbose'
+          }.each { |item, flag| assert_equal flag, Reviewer::Command::String::Flags.new([item]).to_s }
+        end
+
+        def test_a_shell_reads_a_listed_value_as_it_was_written
+          { 'name=a|cat' => ['--name=a|cat'], 'name a;b' => ['--name', 'a;b'], "name=it's" => ["--name=it's"],
+            'name #slow' => ['--name', '#slow'], 'name /a b|c/' => ['--name', '/a b|c/'] }.each do |item, words|
+            command = Reviewer::Command::String::Flags.new([item]).to_s
+
+            assert_equal words.join("\n"), `printf '%s\n' #{command}`.chomp, item
+          end
+        end
+
         def test_properly_format_single_letter_flags
           assert_includes @flags.to_a, '-f true'
           assert_includes @flags.to_a, '-n'

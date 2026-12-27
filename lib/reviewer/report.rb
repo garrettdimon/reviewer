@@ -58,11 +58,13 @@ module Reviewer
     end
 
     attr_reader :results, :duration, :not_files
+    attr_accessor :without_tests
 
     def initialize
       @results = []
       @duration = nil
       @not_files = []
+      @without_tests = []
     end
 
     # Adds a Runner::Result to the collection

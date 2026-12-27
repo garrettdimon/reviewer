@@ -40,6 +40,10 @@ module Reviewer
           assert_equal ["OPTS=#{value}"], Shellwords.split(env.to_s)
         end
 
+        def test_a_value_can_start_with_a_hash_sign_and_a_variable
+          assert_equal 'LABEL=#$BUILD', Reviewer::Command::String::Env.new({ label: '#$BUILD' }).to_s
+        end
+
         def test_excludes_unset_env_variables
           @env_pairs = {
             environment: 'production',

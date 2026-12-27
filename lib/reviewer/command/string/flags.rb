@@ -10,6 +10,9 @@ module Reviewer
       class Flags
         include Quoting
 
+        # An item in a list of flags is written as it would be in a command, such as `name=a` or `name a`
+        LISTED_FLAG = /\A(?<name>[^\s=]+[\s=])(?<value>.+)\z/m
+
         attr_reader :flag_pairs
 
         # Creates an instance of command-string friendly flags
@@ -31,7 +34,9 @@ module Reviewer
         #
         # @return [Array<String>] array of all flag strings to use to when running the command
         def to_a
-          flag_pairs.map { |key, value| flag(key, value) }
+          return flag_pairs.map { |key, value| flag(key, value) } if flag_pairs.is_a?(Hash)
+
+          flag_pairs.map { |item, value| flag(listed(item), value) }
         end
 
         private
@@ -39,10 +44,26 @@ module Reviewer
         def flag(key, value)
           dash = key.to_s.size == 1 ? '-' : '--'
 
-          value = quote(value) if needs_quotes?(value)
+          # YAML can add line breaks around a value, and a shell would end the command at one
+          value = value.gsub(/\A[\t\n\v\f\r]+|[\t\n\v\f\r]+\z/, '') if value.is_a?(::String)
+          value = quote(value) if needs_quotes?(value) || starts_comment?(value)
 
           "#{dash}#{key} #{value}".strip
         end
+
+        # A space in a listed value can separate two of them, as in `seed 13 --verbose`, so it isn't a
+        # reason to add quotes
+        def listed(item)
+          parts = LISTED_FLAG.match(item.to_s.strip)
+          return item unless parts
+
+          value = parts[:value]
+          value = quote(value) if needs_quotes?(value.tr(' ', '_')) || starts_comment?(value)
+          "#{parts[:name]}#{value}"
+        end
+
+        # A flag's value starts a word, where a shell reads `#` as a comment
+        def starts_comment?(value) = value.to_s.start_with?('#')
       end
     end
   end
