@@ -64,7 +64,7 @@ module Reviewer
     SH
 
     # A retry never passes while something that failed is still broken. The same number always gives the same steps.
-    (1..20).each do |number|
+    (1..30).each do |number|
       define_method("test_retries_in_random_order_#{number}") do
         config = YAML.dump('lint' => { 'commands' => { 'review' => 'bin/lint' }, 'files' => { 'pattern' => '*.rb' } })
 
@@ -88,10 +88,10 @@ module Reviewer
       end
     end
 
-    # Changes files, runs everything or retries, and keeps track of which files still have to pass
+    # Changes files, reviews and retries, and keeps track of which failed files are still broken
     class RetrySteps
       FILES = %w[a.rb b.rb c.rb].freeze
-      CONTENTS = ['', 'broken', 'broken named'].freeze
+      STEPS = %i[fix fix fix break_one review review_one retry_failed retry_failed].freeze
 
       def initialize(test, directory, number)
         @test = test
@@ -99,19 +99,22 @@ module Reviewer
         @random = Random.new(number)
         @steps = []
         @failed = []
-        FILES.each { |file| write(file) }
+        FILES.each { |file| write(file, '') }
       end
 
       def run
-        10.times { send(%i[change review retry_failed retry_failed].sample(random: @random)) }
+        3.times { break_one }
+        review
+        20.times { send(STEPS.sample(random: @random)) }
       end
 
       private
 
-      def change = write(FILES.sample(random: @random))
+      def fix = write(any_file, '')
+      def break_one = write(any_file, ['broken', 'broken named'].sample(random: @random))
+      def any_file = FILES.sample(random: @random)
 
-      def write(file)
-        contents = CONTENTS.sample(random: @random)
+      def write(file, contents)
         @steps << "#{file}: #{contents}"
         File.write(File.join(@directory, file), contents)
       end
@@ -120,19 +123,30 @@ module Reviewer
 
       def review
         @failed = broken
-        assert_exit @failed.any?, []
+        assert_equal(@failed.any?, fails?)
       end
 
-      # A file that failed and now passes doesn't have to pass again, even when another one still fails
+      def review_one
+        file = any_file
+        @failed |= [file] & broken
+        assert_equal(broken.include?(file), fails?('-f', file))
+      end
+
+      # A retry can also find files that broke later, so it may fail for one of those
       def retry_failed
         @failed &= broken
-        assert_exit @failed.any?, ['failed']
+        failed = fails?('failed')
+        assert_equal(true, failed) if @failed.any?
+        assert_equal(false, failed) if broken.empty?
+        @failed = [] unless failed
       end
 
-      def assert_exit(fails, arguments)
-        @steps << "rvw #{arguments.join}"
-        @test.assert_equal (fails ? 1 : 0), @test.send(:rvw, @directory, *arguments).exit_status, @steps.join("\n")
+      def fails?(*arguments)
+        @steps << "rvw #{arguments.join(' ')}"
+        @test.send(:rvw, @directory, *arguments).exit_status == 1
       end
+
+      def assert_equal(expected, actual) = @test.assert_equal(expected, actual, @steps.join("\n"))
     end
 
     private
@@ -156,13 +170,12 @@ module Reviewer
 
     def assert_result(names)
       ran = names.take(names.index('fails')&.next || names.size)
-      passed = (ran & PASSING).size
-      exit_status = expected_exit_status(ran)
+      expected = [expected_exit_status(ran), (ran & PASSING).size]
 
       with_project(YAML.dump(names.to_h { |name| [name, TOOLS[name]] })) do |directory|
         run = rvw(directory, '--json')
-        assert_equal [exit_status, passed], [run.exit_status, run.json.dig('summary', 'passed')], names.inspect
-        assert_last_lines directory, [exit_status, expected_mark(exit_status, passed)], names
+        assert_equal expected, [run.exit_status, run.json.dig('summary', 'passed')], names.inspect
+        assert_last_lines directory, [expected.first, expected_mark(*expected)], names
       end
     end
 
