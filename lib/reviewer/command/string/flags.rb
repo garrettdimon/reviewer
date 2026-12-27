@@ -34,7 +34,7 @@ module Reviewer
         #
         # @return [Array<String>] array of all flag strings to use to when running the command
         def to_a
-          return flag_pairs.map { |key, value| flag(named(key), value) } if flag_pairs.is_a?(Hash)
+          return flag_pairs.map { |key, value| flag(named(key.to_s), value) } if flag_pairs.is_a?(Hash)
 
           flag_pairs.map { |item, value| flag(listed(item), value) }
         end
@@ -51,8 +51,8 @@ module Reviewer
           "#{dash}#{key} #{value}".strip
         end
 
-        # Without a value, the name is all there is to keep together
-        def named(key) = breaks_word?(key.to_s) ? quote(key.to_s) : key
+        # Quotes a flag's name, or a whole listed item, unless only spaces would split it
+        def named(text) = breaks_word?(text) ? quote(text) : text
 
         # A space in a listed value can separate two of them, as in `seed 13 --verbose`, so it isn't a
         # reason to add quotes. When the item starts with something that spans the space, as in `"name=a b"` or
