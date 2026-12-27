@@ -147,7 +147,8 @@ path when appending it to the command.
 
 Source-to-test mapping recognizes Ruby files under `app/` and `lib/`, preserves matching test files,
 and omits mapped paths that do not exist. A file in those folders that's named like a test, such as
-`app/models/ab_test.rb`, runs its own test when it has one, and otherwise runs itself.
+`app/models/ab_test.rb`, runs its own test when it has one, and otherwise runs itself. When it's
+ordinary code and not a test, that run can pass without testing anything.
 
 ## Environment and flags
 

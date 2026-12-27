@@ -31,7 +31,7 @@ module Reviewer
       with_project(TESTS, files: FILES) do |directory|
         run = rvw(directory, '-f', CHANGED)
 
-        assert_equal ['No matching test: app/c.rb, lib/b.rb', '✓ 1 passed'], ending(run, 2)
+        assert_equal ['No matching test: app/c.rb, lib/b.rb', '✓ 1 tool passed'], ending(run, 2)
         assert_equal 0, run.exit_status
       end
     end
@@ -45,7 +45,7 @@ module Reviewer
 
     def test_a_path_that_is_not_a_file_is_named_once_and_last
       with_project(TESTS, files: FILES) do |directory|
-        assert_equal ['No matching test: lib/b.rb', 'Not a file: lib/typo.rb', '✓ 1 passed'],
+        assert_equal ['No matching test: lib/b.rb', 'Not a file: lib/typo.rb', '✓ 1 tool passed'],
                      ending(rvw(directory, '-f', 'lib/a.rb,lib/b.rb,lib/typo.rb'), 3)
       end
     end

@@ -21,8 +21,8 @@ Check these first:
 ### Added
 
 - `required: true` for a tool: the run exits 3 when that tool isn't installed, or 1 when another tool fails.
-- A result line at the end of every text run, such as `✓ 1 passed, 3 skipped (0.1s)`, after the reason each tool
-  didn't run.
+- A result line at the end of every text run, such as `✓ 1 tool passed, 3 skipped (0.1s)`, after the reason each
+  tool didn't run.
 - In JSON, each tool's `reason` for not running, the `files` its command was given, and how to `install` it. The
   report's `request` repeats what was asked for.
 - `Not a file:` for a `-f` path that is mistyped, deleted or has a line number, with `not_files` in JSON. These

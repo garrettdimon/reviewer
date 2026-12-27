@@ -163,7 +163,7 @@ aren't installed are listed first, with how to install them.
 ```text
 Skipped, no matching files: Tests
 Skipped, checks the whole project: Brakeman, Bundle Audit. To run: rvw brakeman bundle_audit
-✓ 1 passed, 3 skipped (0.1s)
+✓ 1 tool passed, 3 skipped (0.1s)
 ```
 
 | Last line starts with | Meaning |
