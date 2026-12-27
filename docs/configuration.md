@@ -161,7 +161,8 @@ tests:
     verbose:
 ```
 
-Environment keys are uppercased and prepended as `KEY=value`.
+Environment keys are uppercased and prepended as `KEY=value`. A key can have letters, numbers and `_`. A blank value
+leaves the variable alone, and `''` empties it.
 `$SEED` is replaced with a consistent random seed that `rvw failed` reuses.
 
 Flags apply only to review commands. A one-character key becomes a short flag such as `-v`; longer
@@ -171,7 +172,7 @@ list.
 For a flag that needs `=`, write `flags` as a list, with one flag in each item: `flags: [verbose, name=user]`.
 
 The tool gets each value in `env` and `flags` exactly as YAML reads it, apart from a line break at its end. Only `$SEED`
-is replaced. So `name: /save|load \d+/` works, and `$HOME`, `*.rb` and `~` stay plain text.
+is replaced, unless it follows a backslash. So `name: /save|load \d+/` works, and `$HOME`, `*.rb` and `~` stay plain text.
 
 `commands` are read by a shell. Put anything there that needs one, such as a variable, a file pattern or a pipe:
 

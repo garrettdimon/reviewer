@@ -3,8 +3,7 @@
 module Reviewer
   class Command
     class String
-      # Keeps a setting's value as plain text, so a shell gives the tool exactly what was written. Only `commands` are
-      # shell text.
+      # Keeps a setting's value as plain text, so a shell gives the tool exactly what was written
       module Quoting
         # Text that no shell changes. `$SEED` is replaced before a shell sees it.
         PLAIN = %r{\A(?:[\w\-.,:+/@=%]|\$SEED)+\z}

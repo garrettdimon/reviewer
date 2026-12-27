@@ -29,6 +29,9 @@ module Reviewer
         commands: %i[format prepare install]
       }.freeze
 
+      # What a shell accepts as the name of a variable
+      VARIABLE_NAME = /\A\s*[a-z_]\w*\s*\z/i
+
       # Commands under `files` that replace the main ones when files are requested
       FILE_COMMANDS = %i[review format].freeze
 
@@ -113,6 +116,7 @@ module Reviewer
         %i[env flags].each do |setting|
           require_setting(setting, 'a mapping of single values') { |tool| !nested?(tool[setting]) }
         end
+        require_setting(:env, 'a mapping of variable names, such as `rails_env`,') { |tool| variable_names?(tool[:env]) }
       end
 
       # `disabled` is the older name for `skip_in_batch`, and is ignored when a tool has both
@@ -144,7 +148,8 @@ module Reviewer
       end
 
       def switch?(value) = !Tool::Settings.switch(value).nil?
-      def nested?(value) = value.is_a?(Hash) ? value.values.any?(Enumerable) : Array(value).any?(Hash)
+      def nested?(value) = (value.is_a?(Hash) ? value.values : Array(value)).any?(Enumerable)
+      def variable_names?(value) = !value.is_a?(Hash) || value.keys.all? { |name| name.to_s.match?(VARIABLE_NAME) }
 
       def tool_mappings? = configuration.is_a?(Hash) && configuration.values.all?(Hash)
 

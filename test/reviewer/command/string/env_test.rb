@@ -24,6 +24,10 @@ module Reviewer
           assert_includes @env.to_a, 'VERBOSE=true'
         end
 
+        def test_an_empty_value_clears_the_variable
+          assert_equal "OPTS=''", Reviewer::Command::String::Env.new({ opts: '' }).to_s
+        end
+
         def test_excludes_unset_env_variables
           @env_pairs = {
             environment: 'production',
