@@ -32,14 +32,12 @@ module Reviewer
       %w[skip_in_batch disabled] => [true, *TEXT]
     }.freeze
 
-    BACKTRACE = /\.rb:\d+:in /
-
     ACCEPTED.each do |settings, accepted|
       settings.each do |setting|
         define_method("test_each_kind_of_value_for_#{setting.tr('.', '_')}") do
           KINDS.each do |value|
             with_project(YAML.dump('tool' => tool_with(setting, value)), files: { 'a.rb' => '' }) do |directory|
-              assert_used_or_explained directory, accepted.include?(value) ? 0 : 2, "#{setting}: #{value.inspect}"
+              send(accepted.include?(value) ? :assert_used : :assert_refused, directory, "#{setting}: #{value.inspect}")
             end
           end
         end
@@ -55,7 +53,9 @@ module Reviewer
       'unprepared' => { 'commands' => { 'prepare' => 'false', 'review' => 'true' } }
     }.freeze
 
-    PASSING = %w[passes prints unprepared].freeze
+    STATES = {
+      'passes' => 'passed', 'prints' => 'passed', 'fails' => 'failed', 'missing' => 'missing', 'required' => 'missing', 'unprepared' => 'passed'
+    }.freeze
 
     # The result follows from which tools ran, in every format
     TOOLS.each_key do |first|
@@ -76,7 +76,7 @@ module Reviewer
       exit $status
     SH
 
-    # A retry never passes while something that failed is still broken. The same number always gives the same steps.
+    # A retry passes only when everything that failed does. The same number always gives the same steps.
     (1..30).each do |number|
       define_method("test_retries_in_random_order_#{number}") do
         config = YAML.dump('lint' => { 'commands' => { 'review' => 'bin/lint' }, 'files' => { 'pattern' => '*.rb' } })
@@ -92,16 +92,16 @@ module Reviewer
     ].freeze
 
     def test_a_tool_is_given_any_file_name_as_written
-      config = YAML.dump('show' => { 'commands' => { 'review' => "printf '%s|'" }, 'files' => { 'pattern' => '*.rb' } })
+      config = YAML.dump('show' => { 'commands' => { 'review' => "printf '%s\\0'" }, 'files' => { 'pattern' => '*.rb' } })
 
       with_project(config, files: FILE_NAMES.to_h { |name| [name, ''] }) do |directory|
         FILE_NAMES.each do |name|
-          assert_equal "#{name}|", rvw(directory, '-f', name, '--json').json.dig('tools', 0, 'stdout')
+          assert_equal "#{name}\0", rvw(directory, '-f', name, '--json').json.dig('tools', 0, 'stdout')
         end
       end
     end
 
-    # Changes files, reviews and retries, and keeps track of which failed files are still broken
+    # Changes files, reviews and retries, and works out which exit status each run has to have
     class RetrySteps
       FILES = %w[a.rb b.rb c.rb].freeze
       STEPS = %i[fix fix fix break_one review review_one retry_failed retry_failed].freeze
@@ -111,7 +111,7 @@ module Reviewer
         @directory = directory
         @random = Random.new(number)
         @steps = []
-        @failed = []
+        @outstanding = []
         FILES.each { |file| write(file, '') }
       end
 
@@ -132,34 +132,30 @@ module Reviewer
         File.write(File.join(@directory, file), contents)
       end
 
-      def broken = FILES.select { |file| File.read(File.join(@directory, file)).include?('broken') }
+      def broken?(files) = files.any? { |file| File.read(File.join(@directory, file)).include?('broken') }
 
-      def review
-        @failed = broken
-        assert_equal(@failed.any?, fails?)
-      end
+      def review = check(FILES)
 
       def review_one
         file = any_file
-        @failed |= [file] & broken
-        assert_equal(broken.include?(file), fails?('-f', file))
+        check([file], '-f', file)
       end
 
-      # A retry can also find files that broke later, so it may fail for one of those
-      def retry_failed
-        @failed &= broken
-        failed = fails?('failed')
-        assert_equal(true, failed) if @failed.any?
-        assert_equal(false, failed) if broken.empty?
-        @failed = [] unless failed
+      def retry_failed = check(@outstanding, 'failed')
+
+      # Every file that a failed run checked has to pass in one run before the failure is over
+      def check(files, *arguments)
+        failed = broken?(files)
+        assert_run failed ? 1 : 0, arguments
+        @outstanding |= files if failed
+        @outstanding = [] if !failed && (@outstanding - files).empty?
       end
 
-      def fails?(*arguments)
-        @steps << "rvw #{arguments.join(' ')}"
-        @test.send(:rvw, @directory, *arguments).exit_status == 1
+      def assert_run(exit_status, arguments)
+        @steps << ['rvw', *arguments].join(' ')
+        run = @test.send(:rvw, @directory, *arguments)
+        @test.assert_equal [exit_status, ''], [run.exit_status, run.stderr], @steps.join("\n")
       end
-
-      def assert_equal(expected, actual) = @test.assert_equal(expected, actual, @steps.join("\n"))
     end
 
     private
@@ -171,31 +167,44 @@ module Reviewer
       tool
     end
 
-    # Without a backtrace, and with a report when JSON was asked for
-    def assert_used_or_explained(directory, exit_status, setting)
-      [%w[-f a.rb --json], %w[-f a.rb], %w[--capabilities]].each do |arguments|
-        run = rvw(directory, *arguments)
+    def assert_used(directory, setting)
+      json, text, capabilities = each_report(directory)
 
-        assert_equal exit_status, run.exit_status, setting
-        refute_match BACKTRACE, run.stdout + run.stderr, setting
-        assert_kind_of Hash, run.json, setting unless arguments == %w[-f a.rb]
-      end
+      # A pattern can leave out the file
+      assert_includes %w[passed skipped], json.json.dig('tools', 0, 'state'), setting
+      assert_equal 'tool', capabilities.json.dig('tools', 0, 'key'), setting
+      assert_equal [[0, '']], [json, text, capabilities].map { |run| [run.exit_status, run.stderr] }.uniq, setting
+    end
+
+    def assert_refused(directory, setting)
+      json, text, capabilities = each_report(directory)
+      error = json.json['error']
+
+      assert_equal 'invalid_configuration', error['code'], setting
+      assert_match(/tool/i, error['message'], setting)
+      assert_includes text.stdout, error['message'], setting
+      assert_equal [[2, '']], [json, text, capabilities].map { |run| [run.exit_status, run.stderr] }.uniq, setting
+    end
+
+    # Naming the tool runs it even when it's set to be skipped
+    def each_report(directory)
+      [%w[tool -f a.rb --json], %w[tool -f a.rb], %w[--capabilities]].map { |arguments| rvw(directory, *arguments) }
     end
 
     def assert_result(names)
       ran = names.take(names.index('fails')&.next || names.size)
+      states = names.map { |name| ran.include?(name) ? STATES[name] : 'not_run' }
       exit_status = expected_exit_status(ran)
-      passed = (ran & PASSING).size
 
       with_project(YAML.dump(names.to_h { |name| [name, TOOLS[name]] })) do |directory|
-        assert_json directory, exit_status, passed, names
-        assert_last_lines directory, [exit_status, expected_mark(exit_status, passed)], names
+        assert_states directory, [exit_status, states], names
+        assert_last_lines directory, [exit_status, expected_mark(exit_status, states)], names
       end
     end
 
-    def assert_json(directory, exit_status, passed, names)
+    def assert_states(directory, expected, names)
       run = rvw(directory, '--json')
-      assert_equal [exit_status, passed], [run.exit_status, run.json.dig('summary', 'passed')], names.inspect
+      assert_equal expected, [run.exit_status, run.json['tools'].map { |tool| tool['state'] }], names.inspect
     end
 
     def expected_exit_status(ran)
@@ -204,10 +213,10 @@ module Reviewer
       ran.include?('required') ? 3 : 0
     end
 
-    def expected_mark(exit_status, passed)
+    def expected_mark(exit_status, states)
       return '✗' unless exit_status.zero?
 
-      passed.positive? ? '✓' : '-'
+      states.include?('passed') ? '✓' : '-'
     end
 
     def assert_last_lines(directory, expected, names)
