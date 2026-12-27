@@ -31,7 +31,7 @@ module Reviewer
       with_project(CONFIG, files: FILES) do |directory|
         run = rvw(directory, '-f', 'test/a_test.rb:10,test/b_test.rb,typo.rb', '-f', 'test')
 
-        assert_equal ['Not a file: test/a_test.rb:10, typo.rb, test', '✓ 1 passed'], ending(run)
+        assert_equal ['Not a file: test/a_test.rb:10, typo.rb, test', '✓ 1 tool passed'], ending(run)
         assert_equal 0, run.exit_status
       end
     end
@@ -41,7 +41,7 @@ module Reviewer
         [%w[rvw --raw], %w[rvw --format summary], %w[fmt]].each do |program, *options|
           run = run_executable(program, directory, '-f', 'test/b_test.rb,typo.rb', *options)
 
-          assert_equal ['Not a file: typo.rb', '✓ 1 passed'], ending(run), [program, *options].join(' ')
+          assert_equal ['Not a file: typo.rb', '✓ 1 tool passed'], ending(run), [program, *options].join(' ')
         end
       end
     end

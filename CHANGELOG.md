@@ -21,8 +21,8 @@ Check these first:
 ### Added
 
 - `required: true` for a tool: the run exits 3 when that tool isn't installed, or 1 when another tool fails.
-- A result line at the end of every text run, such as `✓ 1 passed, 3 skipped (0.1s)`, after the reason each tool
-  didn't run.
+- A result line at the end of every text run, such as `✓ 1 tool passed, 3 skipped (0.1s)`, after the reason each
+  tool didn't run.
 - In JSON, each tool's `reason` for not running, the `files` its command was given, and how to `install` it. The
   report's `request` repeats what was asked for.
 - `Not a file:` for a `-f` path that is mistyped, deleted or has a line number, with `not_files` in JSON. These
@@ -42,7 +42,7 @@ Check these first:
 - **File selection:** Git keywords work from a subfolder and with quotes, backslashes or spaces in file names. Patterns
   such as `*.{js,ts}` match. Paths such as `./lib/user.rb` and `testing.rb` map to their tests, and tests in
   `test/lib` or `spec/lib` are found. A source file named like a test, such as `app/models/ab_test.rb`, runs its own
-  test. `prepare` commands aren't given files.
+  test when it has one. `prepare` commands aren't given files.
 - **`prepare` commands:** when one fails, the end of the run says that tool's results may be out of date, JSON has
   `failed_preparation`, and the next run tries it again. The failure used to be hidden for six hours. It doesn't
   change the exit status.

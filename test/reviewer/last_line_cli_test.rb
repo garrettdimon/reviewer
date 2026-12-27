@@ -59,14 +59,14 @@ module Reviewer
 
     # The arguments for each ending, and its last line without the time
     ENDINGS = {
-      %w[] => '✓ 4 passed',
-      %w[ruby] => '✓ 1 passed',
-      %w[-f a.rb] => '✓ 1 passed, 3 skipped',
+      %w[] => '✓ 4 tools passed',
+      %w[ruby] => '✓ 1 tool passed',
+      %w[-f a.rb] => '✓ 1 tool passed, 3 skipped',
       %w[whole -f a.rb] => '- No tools ran: 1 skipped',
       %w[absent] => '- No tools ran: 1 missing',
-      %w[ruby absent] => '✓ 1 passed, 1 missing',
+      %w[ruby absent] => '✓ 1 tool passed, 1 missing',
       %w[broken] => '✗ Broken failed',
-      %w[ruby broken manual] => '✗ Broken failed, 1 passed, 1 not run',
+      %w[ruby broken manual] => '✗ Broken failed, 1 tool passed, 1 not run',
       %w[noisy] => '✗ Noisy failed',
       %w[slow] => '- No tools ran. Matching tools run only when named: rvw manual',
       %w[failed] => '- No tools ran. No previous run found',
@@ -98,7 +98,7 @@ module Reviewer
       expected = [
         'Skipped, no matching files: CSS',
         'Skipped, checks the whole project: Whole, Audit. To run: rvw whole audit',
-        '✓ 1 passed, 3 skipped'
+        '✓ 1 tool passed, 3 skipped'
       ]
 
       in_repository do |directory|
@@ -116,7 +116,7 @@ module Reviewer
         expected = ['1 not installed:', '  Absent                gem install absent']
 
         assert_empty expected - run.stdout.lines(chomp: true)
-        assert_equal ['Not run, an earlier tool failed: Manual', '✗ Broken failed, 1 passed, 1 missing, 1 not run'],
+        assert_equal ['Not run, an earlier tool failed: Manual', '✗ Broken failed, 1 tool passed, 1 missing, 1 not run'],
                      without_time(run.stdout).lines(chomp: true).last(2)
       end
     end
@@ -126,7 +126,7 @@ module Reviewer
         run = fmt(directory, '-f', 'a.rb')
 
         assert_match(/^Skipped, checks the whole project: Whole$/, run.stdout)
-        assert_equal '✓ 1 passed, 1 skipped', without_time(run.last_line)
+        assert_equal '✓ 1 tool passed, 1 skipped', without_time(run.last_line)
       end
     end
 
