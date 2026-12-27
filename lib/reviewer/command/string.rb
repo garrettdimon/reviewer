@@ -2,6 +2,7 @@
 
 require 'shellwords'
 
+require_relative 'string/quoting'
 require_relative 'string/env'
 require_relative 'string/flags'
 

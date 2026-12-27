@@ -6,6 +6,8 @@ module Reviewer
       # Translates tool flag settings from the tool's configuration values into a single string or
       #   array that can be used to generate the command string
       class Flags
+        include Quoting
+
         attr_reader :flag_pairs
 
         # Creates an instance of command-string friendly flags
@@ -35,13 +37,9 @@ module Reviewer
         def flag(key, value)
           dash = key.to_s.size == 1 ? '-' : '--'
 
-          value = "'#{value}'" if needs_quotes?(value)
+          value = quote(value) if needs_quotes?(value)
 
           "#{dash}#{key} #{value}".strip
-        end
-
-        def needs_quotes?(value)
-          value.is_a?(::String) && value.include?(' ')
         end
       end
     end

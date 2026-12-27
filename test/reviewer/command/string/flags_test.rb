@@ -23,6 +23,13 @@ module Reviewer
           assert_equal flags_string, @flags.to_s
         end
 
+        def test_a_shell_reads_a_value_with_spaces_and_apostrophes_as_it_was_written
+          value = "say 'two words' now, it's $HOME"
+          flags = Reviewer::Command::String::Flags.new({ name: value })
+
+          assert_equal ['--name', value], Shellwords.split(flags.to_s)
+        end
+
         def test_properly_format_single_letter_flags
           assert_includes @flags.to_a, '-f true'
           assert_includes @flags.to_a, '-n'

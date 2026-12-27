@@ -38,7 +38,10 @@ Check these first:
 - **`rvw failed`:** it passes only once everything that failed has passed. It stays within the files you asked for,
   unless one is gone or no longer matches, and reuses the seed that failed.
 - **File selection:** Git keywords work from a subfolder and with quotes, backslashes or spaces in file names. Patterns
-  such as `*.{js,ts}` match. A path such as `./lib/user.rb` maps to its test. `prepare` commands aren't given files.
+  such as `*.{js,ts}` match. Paths such as `./lib/user.rb` and `testing.rb` map to their tests. `prepare` commands
+  aren't given files.
+- **`env` and `flags` values:** one with both a space and an apostrophe reaches the tool as written. It used to break
+  the command, which could report the tool as not installed and exit 0.
 - **Tool selection:** tools run in the order they have in `.reviewer.yml`, also when names and tags are combined.
   `skip_in_batch: "false"`, with quotes, no longer turns a tool off.
 - **Output:** a failure no longer clears the terminal. Errors from Rake, from missing tools and in `--format summary`
