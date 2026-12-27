@@ -10,8 +10,8 @@ module Reviewer
     # What a seed replaces. In a file's name, the dollar sign is escaped.
     SEED = /(?<!\\)\$SEED/
 
-    attr_reader :tool, :arguments, :history
-    private :arguments, :history
+    attr_reader :tool, :arguments
+    private :arguments
 
     # @!attribute type
     #   @return [Symbol] the command type (:install, :prepare, :review, :format)
@@ -22,14 +22,16 @@ module Reviewer
     # @param tool [Tool, Symbol] a tool or tool key to use to look up the command and options
     # @param type [Symbol] the desired command type (:install, :prepare, :review, :format)
     # @param context [Context] the shared runtime dependencies (arguments, output, history)
+    # @param files [Array<String>, nil] the files to use instead of the requested ones, or an empty list
+    #   for none
     #
     # @return [Command] the intersection of a tool, command type, and verbosity
-    def initialize(tool, type, context:)
+    def initialize(tool, type, context:, files: nil)
       @tool = Tool(tool)
       @type = type.to_sym
       @seed = nil
+      @requested_files = files
       @arguments = context.arguments
-      @history = context.history
     end
 
     # The final command string with all of the conditions appled
@@ -47,17 +49,13 @@ module Reviewer
     #
     # @return [Integer] a random integer to pass to tools that use seeds
     def seed
-      @seed ||= if arguments.keywords.failed?
-                  history.get(tool.key, :last_seed) || Random.rand(100_000)
-                else
-                  Random.rand(100_000)
-                end
-
-      # Store the seed for reference
-      history.set(tool.key, :last_seed, @seed)
-
-      @seed
+      @seed ||= (tool.failure_record.seed if arguments.keywords.failed?) || Random.rand(100_000)
     end
+
+    # The seed the command was given, saved with a failure so a retry can use the same one
+    #
+    # @return [Integer, nil] the seed, or nil for a command that doesn't use one
+    def used_seed = (seed if seed_substitution?)
 
     # The raw command string before any substitutions. For example, since seeds need to remain
     # consistent from one run to the next, they're
@@ -89,10 +87,16 @@ module Reviewer
     #
     # @return [Symbol, nil] :does_not_accept_files, :no_matching_files, or nil if it should run
     def skip_reason
-      return :does_not_accept_files if explicit_files.any? && !tool.supports_files?
+      return :does_not_accept_files if requested_files.any? && !tool.supports_files?
 
       :no_matching_files if requested_files.any? && target_files.empty?
     end
+
+    # What a retry still has to check once this command passes. Decided again, since running it could
+    # have changed the files.
+    #
+    # @return [Array<String>, nil] the files, an empty list for everything, or nil when nothing's left
+    def remaining_files = (Tool::Retry.new(tool).steps(type).last if retrying? && retry_steps[1])
 
     # Returns a summary hash for run display, or nil if this command should be skipped
     #
@@ -106,26 +110,17 @@ module Reviewer
     private
 
     # The raw list of files from arguments before resolution.
-    # Falls through to stored failed files when the `failed` keyword is present
-    # and no explicit files were provided.
+    # Falls through to what failed when the `failed` keyword is present and no explicit files were
+    # provided.
     #
-    # @return [Array<String>] files from -f flag, keywords like 'staged', or stored failed files
+    # @return [Array<String>] files from -f flag, keywords like 'staged', or an earlier failure
     def requested_files
-      @requested_files ||= if explicit_files.empty? && arguments.keywords.failed?
-                             stored_failed_files
-                           else
-                             explicit_files
-                           end
+      @requested_files ||= retrying? ? retry_steps.first : explicit_files
     end
 
     def explicit_files = @explicit_files ||= arguments.files.to_a
-
-    # Retrieves failed files stored from the last executed review for this tool
-    #
-    # @return [Array<String>] stored failed file paths, or empty array
-    def stored_failed_files
-      history.get(tool.key, :last_failed_files) || []
-    end
+    def retrying? = arguments.keywords.failed? && explicit_files.empty?
+    def retry_steps = @retry_steps ||= Tool::Retry.new(tool).steps(type)
 
     # The version of the command with `$SEED` replaced
     #

@@ -168,7 +168,7 @@ module Reviewer
             modified                     Tracked files changed since the last commit
             untracked                    New files not yet tracked by git
             branched                     All files that differ from origin/HEAD, including new ones
-            failed                       Re-run tools whose last executed review failed
+            failed                       Re-run tools with a failure that hasn't passed since
 
         Options:
         #{slop_options}
@@ -179,7 +179,7 @@ module Reviewer
             rvw -t security modified     Run security-tagged tools on changed files
             rvw branched                 Review everything this branch changes before a PR
             rvw tests -f test/user_test.rb   Run tests on a specific file
-            rvw failed                   Re-run tools whose last executed review failed
+            rvw failed                   Re-run tools with a failure that hasn't passed since
             fmt rubocop                  Auto-fix with RuboCop
       HELP
     end

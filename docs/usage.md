@@ -75,11 +75,35 @@ can't, it stops with a usage error rather than reviewing nothing:
 If Git can't list the files for any selector, such as outside a repository, the run stops with a usage
 error before any command runs, even when `-f` names other files.
 
-`failed` selects tools whose last executed review failed and, when available, reuses each tool's
-stored failed file paths. File-aware tools retry those paths; tools without file support retry their
-full command. A tool remains selected until an executed review records a pass. Skipped, missing,
-formatted, and not-run tools leave that review history unchanged, so a passing scoped run can coexist
-with tools still selected by `rvw failed`.
+`failed` selects tools with a failure that hasn't passed since. Reviewer remembers what each failure
+checked, and it's over once a single run that covers all of it passes. When two runs overlap, a pass doesn't
+clear a failure from a run that began after it. For example:
+
+```console
+rvw rubocop -f a.rb,b.rb   # Both have problems, and the output names only a.rb
+rvw rubocop -f c.rb        # Passes, but doesn't clear the failure
+rvw failed                 # Checks a.rb, and once that passes, a.rb and b.rb together
+```
+
+`rvw failed` starts with the files the failure's output named, so a retry that still fails is quick. It
+checks the whole project when the failure did, when a file that failed is gone or no longer matches the
+tool's pattern, and when the tool can't accept files. Skipped, missing, formatted, and not-run tools leave
+the failure recorded.
+
+When `rvw failed` exits 0, everything recorded as failed has passed, except when:
+
+- You choose the files, as in `rvw failed staged` or `rvw failed -f app/a.rb`. Only those are checked.
+- A failed tool isn't installed and isn't `required`. The last line counts it as missing.
+- A failed tool was renamed or removed in `.reviewer.yml`.
+
+Naming a tool too, as in `rvw rubocop failed`, also runs it when it has no failure recorded.
+
+A passing full run clears every failure, even when the tool uses a different command for files.
+
+`fmt failed` formats only what the latest failure was about: the files its output named or, if it named
+none, the files it was asked to check. It skips a tool when those files are gone. After a full run that
+named no files, it formats the whole project. Reviewer controls only the files it adds, so a `format`
+command that names a folder still formats that folder unless `files.format` is set.
 
 Selections compose:
 
@@ -262,9 +286,9 @@ supported through the 1.x line.
 | `rvw -f app/a.rb` | Run with `app/a.rb` | Skip |
 | `rvw staged untracked` | Run with the deduplicated union | Skip |
 | `rvw staged` with no staged files | Do not run | Do not run |
-| `rvw failed` | Use stored failed paths when available; otherwise retry without a file filter | Retry without a file filter |
-| `rvw failed staged` | Use the newly resolved staged paths instead of stored paths | Skip |
-| `rvw failed -f app/a.rb` | Use `app/a.rb` instead of stored paths | Skip |
+| `rvw failed` | Use the files that failed, or no file filter after a full run failed | Retry without a file filter |
+| `rvw failed staged` | Use the newly resolved staged paths instead of the files that failed | Skip |
+| `rvw failed -f app/a.rb` | Use `app/a.rb` instead of the files that failed | Skip |
 
 Repeated `-f` options and Git selectors compose. For review and format execution, every `-f` or
 `--files` occurrence requires at least one path; an empty or missing value exits 2 without running

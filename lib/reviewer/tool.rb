@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 require_relative 'tool/conversions'
+require_relative 'tool/failure_record'
 require_relative 'tool/file_resolver'
+require_relative 'tool/retry'
 require_relative 'tool/settings'
 require_relative 'tool/test_file_mapper'
 require_relative 'tool/timing'
@@ -144,25 +146,23 @@ module Reviewer
     end
     alias :== eql?
 
-    # Records the pass/fail status and failed files from an executed review result into history.
+    # What this tool's failures leave to check
+    #
+    # @return [FailureRecord] the record kept across runs
+    def failure_record = @failure_record ||= FailureRecord.new(@history, key)
+
+    # Records an executed review result into history.
     # Results for other command types and results that did not execute leave review history intact.
     # @param result [Runner::Result] the result of running this tool
-    # @param keep_files [Boolean] whether to keep the files from the last failure, for a tool that
-    #   never started. Without them, `failed` would widen to the whole project.
+    # @param seed [Integer, nil] the seed the command was given
+    # @param started [Boolean] false when the command couldn't be started, so it checked nothing
+    # @param began_at [Float] when the run of this tool began, in seconds since the epoch
     #
     # @return [void]
-    def record_run(result, keep_files: false)
+    def record_run(result, seed: nil, started: true, began_at: Time.now.to_f)
       return unless result.executed? && result.command_type == :review
 
-      status = result.success? ? :passed : :failed
-      @history.set(key, :last_status, status)
-
-      if result.success?
-        @history.set(key, :last_failed_files, nil)
-      elsif !keep_files
-        files = Runner::FailedFiles.new(result.stdout, result.stderr).to_a
-        @history.set(key, :last_failed_files, files)
-      end
+      failure_record.save(result, seed: seed, started: started, began_at: began_at)
     end
 
     # Resolves which files this tool should process

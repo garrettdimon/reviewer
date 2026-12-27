@@ -25,8 +25,13 @@ failure, the tools after it don't run.
   used to ignore it.
 - **`.reviewer_history.yml` can't be read or saved:** `rvw failed` and `fmt failed` now exit 2. The error says how
   to fix it.
+- **`rvw failed` passed while something else was still failing:** it now checks everything that failed, so it can
+  exit 1 where it used to exit 0, and a retry that passes can take longer.
 - **Files were skipped by mistake:** a pattern such as `*.{js,ts}`, a path such as `./lib/user.rb` with
   `map_to_tests`, and Git selectors in a subfolder now reach the files they should, so those checks can fail.
+- **You have a `.reviewer_history.yml` from an earlier version:** it doesn't say which files each review checked, so
+  the first `rvw failed` can check the whole project, and the first `fmt failed` can format it. Delete the file
+  and run `rvw` first to avoid that.
 - **Your Gemfile keeps `pstore` at 0.2:** Reviewer now needs pstore 0.3, and `bundle update reviewer` updates both.
   With that limit, Bundler stays on Reviewer 1.2.0 without an error, so raise the limit first.
 - **A tool asks a question or stops at a breakpoint:** it now gets no answer and ends. Running one tool used to
@@ -91,6 +96,12 @@ Also check anything that reads Reviewer's output:
 - The ESLint, Stylelint and Biome settings from `rvw init` review and format only the files you ask for.
 - When Git can't list the files, the run stops before any tool starts, and shows Git's own advice when
   Git doesn't trust the repository.
+- `rvw failed` passes only once everything that failed has passed. It used to check only the files named in the
+  output, and to forget a failure when any later run of the tool passed.
+- After a review limited with `-f` fails, `rvw failed` and `fmt failed` stay within those files. When the output
+  named none, as with a Minitest failure, both used to cover the whole project.
+- When two runs overlap, one that began earlier and passes last no longer clears the newer run's failure.
+- `rvw failed` uses the seed that failed. Running `fmt`, or a pass, used to replace it.
 - `.reviewer_history.yml` accepts only plain values on every Ruby version. One that holds anything else is
   reported as unreadable.
 - A save that's cut short, such as by a full disk, no longer mixes old and new results in
@@ -137,6 +148,7 @@ Also check anything that reads Reviewer's output:
   results of the tools that passed and everything you could scroll back to.
 - On macOS, paging through one tool's long output, as with `rvw tests | less`, no longer cuts off the last
   lines.
+- On Linux, running one tool no longer drops its last line when that line doesn't end with a line break.
 - `--format summary` shows what a failed tool wrote to standard error.
 - A tool reported as not installed keeps anything its command printed, in text and JSON.
 - Rake's own errors are shown, such as a task that doesn't exist, along with anything printed after them.

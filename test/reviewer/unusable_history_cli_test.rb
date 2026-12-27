@@ -115,6 +115,17 @@ module Reviewer
       end
     end
 
+    # A pass, or formatting, between a failure and its retry doesn't change what the retry checks
+    def test_a_retry_uses_the_seed_that_failed
+      config = "tests:\n  commands:\n    review: 'test -f pass || ! echo $SEED'\n    format: echo $SEED\n"
+      with_project(config) do |directory|
+        seed = rvw(directory, '--json').json.dig('tools', 0, 'stdout')
+        fmt(directory)
+
+        assert_equal seed, rvw(directory, 'failed', '--json').json.dig('tools', 0, 'stdout')
+      end
+    end
+
     private
 
     def assert_warned_and_passed(directory, warning, message)

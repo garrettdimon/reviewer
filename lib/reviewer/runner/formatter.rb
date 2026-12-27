@@ -51,6 +51,14 @@ module Reviewer
         output.newline
       end
 
+      # Says why a retry runs a tool again
+      #
+      # @return [void]
+      def checking_the_rest
+        printer.puts(:muted, 'Those files pass. Checking everything that failed.')
+        output.newline
+      end
+
       # Displays a skip notice with the reason
       # @param reason [String] why the tool was skipped
       #

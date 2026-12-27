@@ -14,9 +14,11 @@ module Reviewer
       assert_equal original_seed, @command.seed
     end
 
-    def test_records_last_used_seed_in_history
-      seed = @command.seed
-      assert_equal seed, Reviewer.history.get(@command.tool.key, :last_seed)
+    def test_used_seed_is_the_one_in_the_command
+      command = Reviewer::Command.new(build_tool(:dynamic_seed_tool), :review, context: default_context)
+
+      assert_includes command.string, command.used_seed.to_s
+      assert_nil @command.used_seed
     end
 
     def test_command_with_seed

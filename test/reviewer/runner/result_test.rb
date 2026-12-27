@@ -336,18 +336,6 @@ module Reviewer
         assert_null_execution_data(result)
       end
 
-      def test_skipped_result_does_not_record_a_seed
-        history = Reviewer.history
-        history.set(:dynamic_seed_tool, :last_seed, nil)
-        context = default_context(history: history)
-
-        build_via_from_runner(skipped: true, tool_key: :dynamic_seed_tool, context: context)
-
-        assert_nil history.get(:dynamic_seed_tool, :last_seed)
-      ensure
-        history&.set(:dynamic_seed_tool, :last_seed, nil)
-      end
-
       def test_from_runner_builds_missing_result
         result = build_via_from_runner(missing: true)
 

@@ -8,7 +8,10 @@ module Reviewer
       last_prepared_at: 'sometime',
       'true' => ['fast'],
       last_status: :maybe,
-      last_failed_files: ["a\0.rb"],
+      last_failed_files: 'lib/a.rb',
+      recorded_files: [1],
+      last_requested: ["a\0.rb"],
+      outstanding: 'lib/a.rb',
       last_seed: '1; touch ran'
     }.freeze
 
