@@ -72,6 +72,7 @@ Start with the settings to edit, then run your usual review and look up anything
   - `skip_in_batch` or `disabled` with other text, such as `disabled: too slow`. Use `true` and put the reason in a
     comment.
   - A list or mapping as a value inside `env` or `flags`, such as `only: [a, b]`. Write it as text: `only: a,b`.
+  - A list under `env`, such as `env: [STRICT=1]`. The tool never got those variables. Write `env: {strict: 1}`.
   - A name in `env` that a shell can't use, such as `my-option`. The tool didn't run with one.
 - **`-t` without a tag:** it was ignored, so `rvw -t` ran every tool.
 - **Git can't list your files:** `staged`, `unstaged`, `modified` and `untracked` stop before any tool runs. This

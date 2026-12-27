@@ -66,9 +66,9 @@ module Reviewer
         end
       end
 
-      # A list under `env` is accepted but does nothing, so only the message for `flags` offers one
+      # A list under `env` would be ignored, and the tool could pass without a variable it needs
       def test_env_and_flags_say_what_they_accept
-        assert_invalid_setting 'env', 'a mapping', 'env' => 'CI'
+        ['CI', ['STRICT=1'], []].each { |value| assert_invalid_setting 'env', 'a mapping', 'env' => value }
         assert_invalid_setting 'env', 'a mapping of single values', 'env' => { 'only' => %w[a b] }
         assert_invalid_setting 'env', 'a mapping of variable names, such as `rails_env`,', 'env' => { 'my-option' => 'x' }
         assert_invalid_setting 'flags', 'a mapping or a list', 'flags' => 'verbose'

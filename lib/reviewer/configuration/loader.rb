@@ -17,7 +17,7 @@ module Reviewer
 
       # Only what can't be used is refused. A list of flags works, for example, and false leaves a setting out.
       SETTING_TYPES = {
-        env: [Hash, Array, NilClass, FalseClass],
+        env: [Hash, NilClass, FalseClass],
         flags: [Hash, Array, NilClass, FalseClass],
         files: [Hash, NilClass],
         summary: [Hash, NilClass]

@@ -125,9 +125,9 @@ module Reviewer
       end
     end
 
-    # The flags and env ran in 1.2, so they still do. The tags used to crash.
+    # The flags ran in 1.2, so they still do. The tags used to crash.
     def test_other_ways_to_write_a_setting_still_work
-      { 'flags: [color, q]' => 'echo --color -q', 'env: [ignored]' => 'echo', 'tags: x' => 'echo', 'tags: [x, 1, ~]' => 'echo' }
+      { 'flags: [color, q]' => 'echo --color -q', 'tags: x' => 'echo', 'tags: [x, 1, ~]' => 'echo' }
         .each do |setting, command|
         with_project("tests:\n  tags: [x]\n  #{setting}\n  commands:\n    review: echo\n") do |directory|
           assert_equal command, rvw(directory, '-t', 'x', '--json').json.dig('tools', 0, 'command'), setting
