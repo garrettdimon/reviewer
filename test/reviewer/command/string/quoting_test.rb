@@ -25,6 +25,22 @@ module Reviewer
           end
         end
 
+        def test_a_backslash_that_escapes_nothing_is_kept
+          ['/test_\d+/', '/user\.rb \d/', '%h\n', 'C:\tools', '\1', '/[\w-]+$/'].each do |value|
+            assert_built_with "'#{value}'", value
+            assert_equal ["OPTS=#{value}"], Shellwords.split(Env.new({ opts: value }).to_s)
+          end
+        end
+
+        def test_a_backslash_that_escapes_something_is_left_to_the_shell
+          ['a\*b', '\$HOME', 'lib\/*.rb', '"/\d/"', "'/\\d/'"].each { |value| assert_built_with value, value }
+        end
+
+        # Quotes would keep the backslash, but would also stop the variable or command from being replaced
+        def test_a_backslash_beside_a_variable_or_command_is_left_to_the_shell
+          ['$SUITE\test', '${SUITE}\test', '$(pwd)\test', '`pwd`\test'].each { |value| assert_built_with value, value }
+        end
+
         def test_line_breaks_around_a_value_are_dropped
           assert_built_with 'fast', "\t\r\nfast\r\n"
           assert_built_with "'a|b'", "a|b\n"

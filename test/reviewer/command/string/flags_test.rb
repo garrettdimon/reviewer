@@ -70,17 +70,8 @@ module Reviewer
           assert_equal "--'a|cat'", Reviewer::Command::String::Flags.new({ 'a|cat': nil }).to_s
         end
 
-        def test_a_backslash_that_escapes_nothing_is_kept
-          ['/test_\d+/', '/user\.rb \d/', '%h\n', 'C:\tools', '/[\w-]+$/'].each do |value|
-            assert_equal ['--name', value], Shellwords.split(Reviewer::Command::String::Flags.new({ name: value }).to_s)
-          end
+        def test_a_listed_value_keeps_a_backslash_that_escapes_nothing
           assert_equal "--name='/test_\\d+/'", Reviewer::Command::String::Flags.new(['name=/test_\d+/']).to_s
-        end
-
-        def test_a_backslash_still_escapes_what_a_shell_would_read
-          ['a\|b', 'a\*b', '\$HOME', '"/\d/"', '$SUITE\_test.rb', '$SUITE\test', 'lib\/*.rb'].each do |value|
-            assert_equal "--name #{value}", Reviewer::Command::String::Flags.new({ name: value }).to_s
-          end
         end
 
         def test_properly_format_single_letter_flags
