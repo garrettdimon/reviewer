@@ -247,7 +247,7 @@ A tool also includes these fields when they apply:
 | `files` | The paths its command was given, after mapping and filtering. Absent when it was given none. If a `prepare` command couldn't start, the paths the tool would have been given |
 | `required` | `true` when the tool is [configured as required](configuration.md#tool-order-and-selection) |
 | `install` | How to install a missing tool: its `install` command, or its `install` link |
-| `failed_preparation` | The `prepare` command that ran and failed, with its `exit_status`, `stdout` and `stderr`. The tool still ran, so its result may be out of date |
+| `failed_preparation` | The `prepare` command that ran and failed, with its `exit_status`, `stdout` and `stderr`. The tool was still tried, so its result may be out of date |
 
 Minor releases may add fields, so ignore any you don't recognize.
 

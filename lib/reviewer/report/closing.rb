@@ -90,7 +90,7 @@ module Reviewer
       end
 
       def print_failed_preparation
-        unprepared = results.select { |result| result.executed? && result.failed_preparation }
+        unprepared = results.select(&:failed_preparation)
         return if unprepared.empty?
 
         printer.puts(:warning, "Couldn't prepare, so results may be out of date: #{names(unprepared)}")

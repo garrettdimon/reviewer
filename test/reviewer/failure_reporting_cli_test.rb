@@ -167,6 +167,13 @@ module Reviewer
       end
     end
 
+    # The preparation can be what installs the tool
+    def test_preparation_that_fails_is_reported_for_a_missing_tool
+      with_project("audit:\n  commands:\n    prepare: exit 1\n    review: absent-command\n") do |directory|
+        assert_match(/1 not installed:.*Couldn't prepare.*: Audit\n- No tools ran: 1 missing/m, rvw(directory).stdout)
+      end
+    end
+
     def test_json_includes_what_a_failed_preparation_printed
       with_project(FAILED_PREPARATION) do |directory|
         audit, other = rvw(directory, '--json').json['tools']
