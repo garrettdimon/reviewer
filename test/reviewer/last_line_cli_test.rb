@@ -66,7 +66,7 @@ module Reviewer
       %w[absent] => '- No tools ran: 1 missing',
       %w[ruby absent] => '✓ 1 passed, 1 missing',
       %w[broken] => '✗ Broken failed',
-      %w[ruby broken manual] => '✗ Broken failed: 1 passed, 1 not run',
+      %w[ruby broken manual] => '✗ Broken failed, 1 passed, 1 not run',
       %w[noisy] => '✗ Noisy failed',
       %w[slow] => '- No tools ran. No matching tools found',
       %w[failed] => '- No tools ran. No previous run found',
@@ -116,7 +116,7 @@ module Reviewer
         expected = ['1 not installed:', '  Absent                gem install absent']
 
         assert_empty expected - run.stdout.lines(chomp: true)
-        assert_equal ['Not run, an earlier tool failed: Manual', '✗ Broken failed: 1 passed, 1 missing, 1 not run'],
+        assert_equal ['Not run, an earlier tool failed: Manual', '✗ Broken failed, 1 passed, 1 missing, 1 not run'],
                      without_time(run.stdout).lines(chomp: true).last(2)
       end
     end

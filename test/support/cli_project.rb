@@ -2,6 +2,7 @@
 
 require 'open3'
 require 'rbconfig'
+require 'timeout'
 require 'tmpdir'
 
 # Runs the real executables in a throwaway project, for behavior that depends on the shell
@@ -52,9 +53,18 @@ module CLIProject
   def rvw(directory, *, **) = run_executable('rvw', directory, *, **)
   def fmt(directory, *, **) = run_executable('fmt', directory, *, **)
 
-  def run_executable(name, directory, *arguments, env: {})
-    command = [GIT_ENVIRONMENT.merge(env), RbConfig.ruby, File.join(EXE_DIRECTORY, name), *arguments]
-    stdout, stderr, status = Open3.capture3(*command, chdir: directory, stdin_data: '')
+  def run_executable(name, directory, *, env: {})
+    stdout, stderr, status = Open3.capture3(*executable(name, *, env: env), chdir: directory, stdin_data: '')
     CLIRun.new(stdout.dup.force_encoding(Encoding::UTF_8), stderr, status.exitstatus)
+  end
+
+  # What launches an executable, for tests that start one themselves
+  def executable(name, *arguments, env: {})
+    [GIT_ENVIRONMENT.merge(env), RbConfig.ruby, File.join(EXE_DIRECTORY, name), *arguments]
+  end
+
+  # Waits for a file that a running command creates
+  def wait_for(path)
+    Timeout.timeout(30) { sleep 0.05 until File.exist?(path) }
   end
 end

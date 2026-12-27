@@ -89,7 +89,7 @@ module Reviewer
 
       def print_result
         style, mark, verdict = outcome
-        printer.print(style, "#{mark} #{[verdict, counts].reject(&:empty?).join(': ')}")
+        printer.print(style, "#{mark} #{[verdict, counts].reject(&:empty?).join(blocking.any? ? ', ' : ': ')}")
         printer.puts(:muted, " (#{report.duration.to_f.round(1)}s)")
       end
 
@@ -109,8 +109,14 @@ module Reviewer
 
       # A tool named in the verdict isn't counted again
       def counts
-        (results - blocking).map(&:state).tally.sort_by { |state, _count| Runner::Result::STATES.index(state) }
-                            .map { |state, count| "#{count} #{state.to_s.tr('_', ' ')}" }.join(', ')
+        required, others = (results - blocking).partition(&:required_missing?)
+        missing = "#{pluralize(required.size, 'required tool')} missing" if required.any?
+        [missing, *state_counts(others)].compact.join(', ')
+      end
+
+      def state_counts(selected)
+        selected.map(&:state).tally.sort_by { |state, _count| Runner::Result::STATES.index(state) }
+                .map { |state, count| "#{count} #{state.to_s.tr('_', ' ')}" }
       end
 
       def names(selected) = selected.map(&:tool_name).join(', ')

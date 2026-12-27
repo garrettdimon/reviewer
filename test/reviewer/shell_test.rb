@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'test_helper'
+require 'timeout'
 
 module Reviewer
   class ShellTest < Minitest::Test
@@ -137,6 +138,41 @@ module Reviewer
       end
     end
 
+    def test_direct_runs_the_command_once_without_a_terminal
+      Dir.mktmpdir do |dir|
+        runs = File.join(dir, 'runs')
+        stream = StringIO.new
+        shell = Shell.new(stream: stream)
+
+        without_a_terminal { shell.direct("echo ran >> #{runs}; echo output; echo problem >&2; exit 2") }
+
+        assert_equal "output\nproblem\n", stream.string
+        assert_equal stream.string, shell.result.stdout
+        assert_equal 2, shell.exit_status
+        assert_equal "ran\n", File.read(runs)
+      end
+    end
+
+    def test_direct_ends_a_command_that_waits_for_typing
+      Timeout.timeout(10) { @shell.direct('read answer || exit 3') }
+
+      assert_equal 3, @shell.exit_status
+    end
+
+    def test_direct_shows_output_in_a_terminal
+      shell = Shell.new(stream: StringIO.new)
+      shell.direct('test -t 1 && test -t 2 && sleep 0.1 && echo terminal')
+
+      assert_includes shell.result.stdout, 'terminal'
+    end
+
+    def test_direct_returns_127_for_missing_command_without_a_terminal
+      without_a_terminal { @shell.direct('very_unlikely_to_exist_command') }
+
+      assert_equal 127, @shell.exit_status
+      assert @shell.result.executable_not_found?
+    end
+
     def test_capture_main_decodes_non_ascii_output_as_utf8_under_ascii_locale
       with_default_external(Encoding::US_ASCII) { @shell.capture_main(WARNING_SIGN) }
 
@@ -159,6 +195,11 @@ module Reviewer
     end
 
     private
+
+    # As in a sandbox that doesn't allow one, or when the system has none left
+    def without_a_terminal(&)
+      PTY.stub(:spawn, ->(*) { raise "can't get Master/Slave device" }, &)
+    end
 
     # Yields a command that starts Ruby directly. One that goes through a shell doesn't lose output.
     def with_script(source)
