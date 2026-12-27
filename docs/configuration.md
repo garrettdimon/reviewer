@@ -164,10 +164,12 @@ Environment keys are uppercased and prepended as `KEY=value`.
 Flags apply only to review commands. A one-character key becomes a short flag such as `-v`; longer
 keys become long flags such as `--verbose`. Empty values produce a switch.
 
-In `env` and `flags`, Reviewer quotes a value that has a space, a tab, a line break, or any of `|`, `&`, `;`,
-`<`, `>`, `(` and `)`, or that starts with `#`. The tool gets it as written, so `name: /save|load/` works. Without
-a space, a value can still use the shell's own syntax, such as `$HOME`, `*.rb` or its own quotes. Quote one that
-mixes the two yourself, such as `'"$HOME/a|b"'`.
+In `env` and `flags`, Reviewer quotes a value that a shell would otherwise split or cut short, so the tool gets
+it as written and `name: /save|load/` works. That covers a space, tab or line break, any of `|`, `&`, `;`, `<`,
+`>`, `(` and `)`, a `#` at the start, and an unclosed quote as in `it's`.
+
+Without a space, a value can still use the shell's own syntax, such as `$HOME`, `*.rb` or its own quotes. Quote
+one that mixes the two yourself, such as `'"$HOME/a|b"'`.
 
 ## Tools that wait for input
 

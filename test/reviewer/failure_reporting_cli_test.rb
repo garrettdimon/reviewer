@@ -42,6 +42,14 @@ module Reviewer
       end
     end
 
+    def test_apostrophes_in_two_settings_do_not_hide_the_command_between_them
+      tool = { 'commands' => { 'review' => 'bin/tool' }, 'env' => { 'name' => "it's" }, 'flags' => { 'name' => "it's" } }
+
+      with_project({ 'tool' => tool }.to_yaml, files: { 'bin/tool' => "#!/bin/sh\nexit 1\n" }) do |directory|
+        assert_equal 1, rvw(directory).exit_status
+      end
+    end
+
     # RubyGems prints this for a gem outside the bundle, but so can a script that ran other checks,
     # or a check that quotes it
     def test_error_wording_does_not_decide_whether_a_tool_is_missing

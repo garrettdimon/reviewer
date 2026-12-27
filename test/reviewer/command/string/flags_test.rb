@@ -38,8 +38,16 @@ module Reviewer
           end
         end
 
+        def test_a_value_with_an_unclosed_quote_is_kept_whole
+          ["it's", 'a"b', "it's|b"].each do |value|
+            flags = Reviewer::Command::String::Flags.new({ name: value })
+
+            assert_equal ['--name', value], Shellwords.split(flags.to_s)
+          end
+        end
+
         def test_a_value_that_uses_shell_syntax_is_left_alone
-          ['$HOME', '~/reports', '*.rb', "'a|b'", '"a|b"', 'a\|b', '$(date;id)', '${A}|b', "it's"].each do |value|
+          ['$HOME', '~/reports', '*.rb', "'a|b'", '"a|b"', 'a\|b', '$(date;id)', '${A}|b'].each do |value|
             flags = Reviewer::Command::String::Flags.new({ name: value })
 
             assert_equal "--name #{value}", flags.to_s

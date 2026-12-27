@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'shellwords'
+
 module Reviewer
   class Command
     class String
@@ -18,7 +20,15 @@ module Reviewer
           return false unless value.is_a?(::String)
 
           text = value.strip
-          value.include?(' ') || (text.match?(ENDS_WORD) && !text.match?(SHELL_SYNTAX))
+          value.include?(' ') || (text.match?(ENDS_WORD) && !text.match?(SHELL_SYNTAX)) || unclosed_quote?(text)
+        end
+
+        # Such as the apostrophe in "it's", which would take in everything up to the next one
+        def unclosed_quote?(text)
+          Shellwords.split(text)
+          false
+        rescue ArgumentError
+          true
         end
 
         # Ends the quotes for each apostrophe, since a shell has no other way to keep one inside them
