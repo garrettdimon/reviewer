@@ -31,7 +31,7 @@ module Reviewer
       with_project(TESTS, files: FILES) do |directory|
         run = rvw(directory, '-f', CHANGED)
 
-        assert_equal ['No matching test: app/c.rb, lib/b.rb', '✓ 1 passed'], ending(run, 2)
+        assert_equal ['No matching test: app/c.rb, lib/b.rb', '✓ 1 tool passed'], ending(run, 2)
         assert_equal 0, run.exit_status
       end
     end
@@ -45,7 +45,7 @@ module Reviewer
 
     def test_a_path_that_is_not_a_file_is_named_once_and_last
       with_project(TESTS, files: FILES) do |directory|
-        assert_equal ['No matching test: lib/b.rb', 'Not a file: lib/typo.rb', '✓ 1 passed'],
+        assert_equal ['No matching test: lib/b.rb', 'Not a file: lib/typo.rb', '✓ 1 tool passed'],
                      ending(rvw(directory, '-f', 'lib/a.rb,lib/b.rb,lib/typo.rb'), 3)
       end
     end
@@ -60,6 +60,16 @@ module Reviewer
     def test_a_file_that_another_tool_has_a_test_for_is_not_named
       with_project(TESTS + SPECS, files: FILES.merge('spec/b_spec.rb' => '')) do |directory|
         assert_equal %w[app/c.rb], rvw(directory, '-f', CHANGED, '--json').json.dig('request', 'without_tests')
+      end
+    end
+
+    def test_a_file_named_like_a_test_runs_itself_and_is_not_named
+      with_project(TESTS, files: FILES.merge('app/ab_test.rb' => '')) do |directory|
+        report = rvw(directory, '-f', 'app/ab_test.rb', '--json').json
+
+        assert_equal ['app/ab_test.rb'], report['tools'].first['files']
+        refute report['request'].key?('without_tests')
+        refute_includes rvw(directory, '-f', 'app/ab_test.rb').stdout, 'No matching test'
       end
     end
 

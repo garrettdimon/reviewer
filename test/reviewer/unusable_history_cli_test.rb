@@ -133,7 +133,7 @@ module Reviewer
       json = rvw(directory, '--json')
 
       assert_equal [0, WARNINGS[warning]], [text.exit_status, text.stderr], message
-      assert_match(/\A✓ 1 passed/, text.last_line, message)
+      assert_match(/\A✓ 1 tool passed/, text.last_line, message)
       assert_equal [0, WARNINGS[warning], true], [json.exit_status, json.stderr, json.json['success']], message
     end
 
