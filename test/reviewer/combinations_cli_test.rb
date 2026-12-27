@@ -18,7 +18,8 @@ module Reviewer
 
     # The kinds of values that each setting accepts. Anything else is refused.
     ACCEPTED = {
-      %w[name description links links.home links.install summary.pattern summary.label] => KINDS,
+      %w[name description summary.pattern summary.label] => KINDS,
+      %w[links links.home links.install links.ignore_syntax links.disable_syntax] => KINDS,
       %w[tags] => KINDS - MAPPINGS,
       %w[env flags] => [nil, [], ['a'], *MAPPINGS],
       %w[env.a flags.a] => SINGLE_VALUES,
@@ -31,6 +32,15 @@ module Reviewer
       %w[required] => [true],
       %w[skip_in_batch disabled] => [true, *TEXT]
     }.freeze
+
+    # The example lists every setting except `disabled`, the older name for `skip_in_batch`
+    def test_every_setting_is_covered
+      example = YAML.safe_load_file('.reviewer.example.yml').fetch('tool-name-key')
+      names = example.flat_map { |group, value| [group, *(value.keys.map { |name| "#{group}.#{name}" } if value.is_a?(Hash))] }
+      settings = names.map { |name| name.sub(/\A(env|flags)\..+/, '\1.a') }.uniq
+
+      assert_equal [*settings, 'disabled'].sort, ACCEPTED.keys.flatten.sort
+    end
 
     ACCEPTED.each do |settings, accepted|
       settings.each do |setting|
@@ -65,6 +75,7 @@ module Reviewer
       end
     end
 
+    # Fails for a file that says `broken`, and names it only when it also says `named`
     LINT = <<~SH
       #!/bin/sh
       [ $# -gt 0 ] || set -- *.rb
@@ -168,27 +179,27 @@ module Reviewer
     end
 
     def assert_used(directory, setting)
-      json, text, capabilities = each_report(directory)
+      json, _text, capabilities = each_report(directory, 0, setting)
 
       # A pattern can leave out the file
       assert_includes %w[passed skipped], json.json.dig('tools', 0, 'state'), setting
       assert_equal 'tool', capabilities.json.dig('tools', 0, 'key'), setting
-      assert_equal [[0, '']], [json, text, capabilities].map { |run| [run.exit_status, run.stderr] }.uniq, setting
     end
 
     def assert_refused(directory, setting)
-      json, text, capabilities = each_report(directory)
+      json, text, = each_report(directory, 2, setting)
       error = json.json['error']
 
       assert_equal 'invalid_configuration', error['code'], setting
       assert_match(/tool/i, error['message'], setting)
       assert_includes text.stdout, error['message'], setting
-      assert_equal [[2, '']], [json, text, capabilities].map { |run| [run.exit_status, run.stderr] }.uniq, setting
     end
 
     # Naming the tool runs it even when it's set to be skipped
-    def each_report(directory)
-      [%w[tool -f a.rb --json], %w[tool -f a.rb], %w[--capabilities]].map { |arguments| rvw(directory, *arguments) }
+    def each_report(directory, exit_status, setting)
+      [%w[tool -f a.rb --json], %w[tool -f a.rb], %w[--capabilities]].map do |arguments|
+        rvw(directory, *arguments).tap { |run| assert_equal [exit_status, ''], [run.exit_status, run.stderr], setting }
+      end
     end
 
     def assert_result(names)

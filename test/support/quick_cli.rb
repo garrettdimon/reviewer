@@ -16,10 +16,14 @@ module QuickCLI
 
   private
 
-  def rvw(directory, *arguments)
+  # Unlike `CLIProject`, this can't set environment variables
+  def rvw(directory, *arguments, **nil)
     @server ||= IO.popen([CLIProject::GIT_ENVIRONMENT, *SERVER], 'r+')
-    @server.puts JSON.generate([directory, arguments])
-    exit_status = Integer(@server.gets)
-    CLIProject::CLIRun.new(*%w[.output .errors].map { |name| File.read(File.join(directory, name)) }, exit_status)
+    Dir.mktmpdir do |printed|
+      files = %w[output errors].map { |name| File.join(printed, name) }
+      @server.puts JSON.generate([directory, *files, arguments])
+      exit_status = Integer(@server.gets)
+      CLIProject::CLIRun.new(*files.map { |file| File.read(file) }, exit_status)
+    end
   end
 end

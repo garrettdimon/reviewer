@@ -4,15 +4,16 @@
 # does. The copies are made here because this process has one thread. Copying one with others, such as the tests
 # running side by side, can freeze the copy.
 #
-# Each request is a line of JSON: the directory and the arguments. The answer is the exit status.
+# Each request is a line of JSON: the directory, the files for the output and errors, and the arguments. The answer is
+# the exit status.
 
 require 'json'
 require 'reviewer'
 
-def review_in(directory, arguments)
+def review_in(directory, output, errors, arguments)
   $stdin.reopen(File::NULL)
-  $stdout.reopen(File.join(directory, '.output'), 'w')
-  $stderr.reopen(File.join(directory, '.errors'), 'w')
+  $stdout.reopen(output, 'w')
+  $stderr.reopen(errors, 'w')
   Dir.chdir(directory)
   ARGV.replace(arguments)
   Reviewer.configure do |config|

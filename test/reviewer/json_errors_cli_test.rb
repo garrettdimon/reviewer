@@ -18,19 +18,12 @@ module Reviewer
           pattern: '*.rb'
     YAML
 
+    # `CombinationsCLITest` covers settings with the wrong kind of value
     INVALID_CONFIGURATIONS = {
       'a syntax error' => 'tools: [',
       'an empty file' => '',
       'no review command' => "tests:\n  commands:\n    format: echo\n",
-      'a blank review command' => "tests:\n  commands:\n    review:\n",
-      'a review command that is not text' => "tests:\n  commands:\n    review: true\n",
       'an exit status that is not a number' => "tests:\n  commands:\n    review: echo\n    max_exit_status: '1'\n",
-      'a setting that is not a mapping' => "tests:\n  files: a.rb\n  commands:\n    review: echo\n",
-      'tags written as a mapping' => "tests:\n  tags: { slow: true }\n  commands:\n    review: echo\n",
-      'nested environment values' => "tests:\n  env: { opts: { seed: 13 } }\n  commands:\n    review: echo\n",
-      'a list of values for one flag' => "tests:\n  flags: { only: [a, b] }\n  commands:\n    review: echo\n",
-      'mappings in a list of flags' => "tests:\n  flags: [{ name: a }]\n  commands:\n    review: echo\n",
-      'lists in a list of flags' => "tests:\n  flags: [[seed, 13]]\n  commands:\n    review: echo\n",
       'a variable name that a shell would run' => "tests:\n  env: { 'a;b': x }\n  commands:\n    review: echo\n",
       'a variable name that starts a comment' => "tests:\n  env: { '#a': x }\n  commands:\n    review: echo\n",
       'a null character in a value' => "tests:\n  env: { opts: \"a\\0b\" }\n  commands:\n    review: echo\n",
