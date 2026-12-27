@@ -5,7 +5,7 @@
 Reviewer 1.2 could report a failed or incomplete check as a pass. 1.3 reports those as failures, so a run that
 used to pass can now fail. As with any failure, the tools after it don't run.
 
-Start with the settings to edit, then run `rvw` and look up anything that fails below.
+Start with the settings to edit, then run your usual review and look up anything that fails below.
 
 ### Settings to edit
 
@@ -46,7 +46,8 @@ Start with the settings to edit, then run `rvw` and look up anything that fails 
 - **A `prepare` command isn't allowed to start:** Reviewer could run the review anyway. Make the script
   executable.
 - **Files were skipped by mistake:** patterns such as `*.{js,ts}`, paths such as `./lib/user.rb` with
-  `map_to_tests`, and Git keywords in a subfolder now reach the files they should, so those checks can fail.
+  `map_to_tests`, source files with tests in `test/lib` or `spec/lib`, and Git keywords in a subfolder now reach
+  the files they should, so those checks can fail.
 - **A tool asks a question or stops at a breakpoint:** it gets no answer and ends. Running one tool used to wait.
   - Run the tool with its own command when you need to type.
   - Remove `debugger` lines. Without input, Ruby's debugger can end a script early with exit status 0, which
@@ -71,7 +72,7 @@ Start with the settings to edit, then run `rvw` and look up anything that fails 
   used to exit 0. After a full run fails, the retry that passes takes as long as a full run of that tool.
 - **A `.reviewer_history.yml` from 1.2 doesn't say which files each review checked.** The first `rvw failed` can
   check the whole project, and the first `fmt failed` can format it. To avoid that, delete the file and run
-  `rvw` first.
+  your usual review first.
 
 ### Scripts that read the output
 

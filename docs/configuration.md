@@ -126,7 +126,7 @@ rubocop:
 | `files.flag` | Prefix before the resolved file list; empty means bare paths |
 | `files.separator` | Joins multiple shell-escaped paths; defaults to one space |
 | `files.pattern` | Keeps matching paths before the command runs |
-| `files.map_to_tests` | Maps Ruby source paths to existing `minitest` or `rspec` test paths |
+| `files.map_to_tests` | Maps Ruby source paths to existing `minitest` or `rspec` test paths: `lib/user.rb` to `test/user_test.rb` and `test/lib/user_test.rb` |
 
 Only tools with a `files:` block receive resolved file arguments. File-scoped requests skip tools
 without one so `rvw staged`, `rvw modified`, and `rvw -f ...` cannot expand into full-project checks.

@@ -24,7 +24,7 @@ module Reviewer
       def map(files)
         return files unless supported?
 
-        files.map { |file| map_file(file) }.compact.uniq
+        files.flat_map { |file| map_file(file) }.uniq
       end
 
       # Checks if the framework is supported for mapping
@@ -37,30 +37,27 @@ module Reviewer
       private
 
       def map_file(file)
-        return file if test_file?(file)
+        return [file] if test_file?(file)
 
-        mapped = source_to_test(ProjectPath.relative(file))
-        mapped && File.exist?(mapped) ? mapped : nil
+        source_to_tests(ProjectPath.relative(file)).select { |path| File.exist?(path) }
       end
 
       def test_file?(file)
         file.end_with?(config[:suffix])
       end
 
-      def source_to_test(file)
-        return nil unless file.end_with?('.rb')
+      # The test folder can leave out the source folder, as in test/user_test.rb for lib/user.rb, or keep it,
+      # as in test/lib/user_test.rb. When a project has both, either could cover the file.
+      def source_to_tests(file)
+        return [] unless file.end_with?('.rb')
 
-        replace_source_dir_with_test_dir(file).sub(/\.rb$/, config[:suffix])
+        test = file.sub(/\.rb$/, config[:suffix])
+        [without_source_dir(test), test].map { |path| in_test_dir(path) }.uniq
       end
 
-      def replace_source_dir_with_test_dir(path)
-        config[:source_dirs].each do |dir|
-          return path.sub(%r{^#{dir}/}, "#{config[:dir]}/") if path.start_with?("#{dir}/")
-        end
-        prepend_test_dir(path)
-      end
+      def without_source_dir(path) = path.sub(%r{\A(?:#{config[:source_dirs].join('|')})/}, '')
 
-      def prepend_test_dir(path)
+      def in_test_dir(path)
         dir = config[:dir]
         path.start_with?("#{dir}/") ? path : "#{dir}/#{path}"
       end

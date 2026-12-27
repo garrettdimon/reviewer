@@ -53,6 +53,31 @@ module Reviewer
         end
       end
 
+      def test_finds_tests_in_a_folder_that_keeps_the_source_folder
+        { minitest: %w[test _test.rb], rspec: %w[spec _spec.rb] }.each do |framework, (folder, suffix)|
+          Dir.mktmpdir do |dir|
+            Dir.chdir(dir) do
+              FileUtils.mkdir_p(["#{folder}/lib/csv", "#{folder}/models"])
+              tests = %W[#{folder}/lib/csv/safe#{suffix} #{folder}/models/user#{suffix}]
+              FileUtils.touch(tests)
+
+              assert_equal tests, TestFileMapper.new(framework).map(%w[lib/csv/safe.rb app/models/user.rb])
+            end
+          end
+        end
+      end
+
+      def test_runs_both_tests_when_a_file_could_have_either
+        Dir.mktmpdir do |dir|
+          Dir.chdir(dir) do
+            FileUtils.mkdir_p('test/lib')
+            FileUtils.touch(%w[test/clock_test.rb test/lib/clock_test.rb])
+
+            assert_equal %w[test/clock_test.rb test/lib/clock_test.rb], TestFileMapper.new(:minitest).map(%w[lib/clock.rb])
+          end
+        end
+      end
+
       def test_passes_through_existing_test_files_unchanged
         mapper = TestFileMapper.new(:minitest)
 
