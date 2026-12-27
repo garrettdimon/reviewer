@@ -22,6 +22,7 @@ module Reviewer
         'files: {flags: {a: b}}' => "`files.flags` for 'lint' #{IGNORED}. It goes directly under 'lint'",
         'pattern: [x]' => "`pattern` for 'lint' #{IGNORED}. It goes under `summary`",
         '!!binary /w==: x' => "`\u{FFFD}` for 'lint' #{IGNORED}",
+        'files: {null: x}' => "`files.` for 'lint' #{IGNORED}",
         'summary: {pattern: x}' => "`summary.pattern` for 'lint' is ignored without a `label`",
         'summary: {label: x}' => "`summary.label` for 'lint' is ignored without a `pattern`",
         "summary: {pattern: '(', label: x}" => "`summary.pattern` for 'lint' isn't a valid regular expression, so it's ignored"

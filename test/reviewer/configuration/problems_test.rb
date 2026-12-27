@@ -60,7 +60,7 @@ module Reviewer
 
       # It can be private, and errors end up in CI logs
       def test_a_value_is_never_shown
-        ['env: {key: !!float hunter2}', 'env: [KEY=hunter2]', 'env: hunter2', 'env: {key: [hunter2]}', 'flags: hunter2', 'tags: {a: hunter2}', 'required: hunter2'].each do |settings|
+        ['env: {key: !!float hunter2}', 'env: {key: !ruby/class hunter2}', 'env: {key: !!float false}', 'env: [KEY=hunter2]', 'env: hunter2', 'env: {key: [hunter2]}', 'flags: hunter2', 'tags: {a: hunter2}', 'required: hunter2'].each do |settings|
           problems = problems_in(tool(settings))
 
           refute_empty problems, settings
@@ -89,6 +89,8 @@ module Reviewer
 
       def test_names_stay_on_one_line
         assert_equal 'li nt', problems_in("\"li\\nn\\0t\": x\n").first.tool
+        assert_includes problems_in("\"li\\nnt\": {}\n").first.message, "'li nt' needs a"
+        assert_predicate problems_in("!!binary /w==: {}\n").first.to_h.to_json, :valid_encoding?
       end
 
       private

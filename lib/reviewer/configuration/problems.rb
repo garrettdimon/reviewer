@@ -159,14 +159,15 @@ module Reviewer
         path = [name, :commands, :review]
         return wrong_kind(path, commands[:review], 'a command', 'review: rubocop') if commands.key?(:review)
 
+        tool_name = Problem.readable(name)
         misspelled = commands.keys.find { |key| near_review?(key) }
-        return Problem.new(path: [name, :commands, misspelled], description: "'#{name}' needs a `review` command, but has `#{misspelled}`. Did you mean `review`?") if misspelled
-        return Problem.new(path: [name, :review], description: "`review` for '#{name}' has to be under `commands`", example: REVIEW_EXAMPLE) if tool.key?(:review)
+        return Problem.new(path: [name, :commands, misspelled], description: "'#{tool_name}' needs a `review` command, but has `#{Problem.readable(misspelled)}`. Did you mean `review`?") if misspelled
+        return Problem.new(path: [name, :review], description: "`review` for '#{tool_name}' has to be under `commands`", example: REVIEW_EXAMPLE) if tool.key?(:review)
 
-        Problem.new(path: path, description: "'#{name}' needs a `review` command", example: REVIEW_EXAMPLE)
+        Problem.new(path: path, description: "'#{tool_name}' needs a `review` command", example: REVIEW_EXAMPLE)
       end
 
-      def near_review?(key) = DidYouMean::SpellChecker.new(dictionary: %w[review]).correct(key.to_s).any?
+      def near_review?(key) = DidYouMean::SpellChecker.new(dictionary: %w[review]).correct(Problem.readable(key)).any?
     end
   end
 end

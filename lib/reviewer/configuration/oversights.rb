@@ -59,7 +59,7 @@ module Reviewer
           settings = group ? tool[group].to_h : tool
           settings.except(*known).map do |setting, value|
             advice = suggestion(name, group, setting, value)
-            oversight([name, group, setting].compact, ["isn't a setting, so it's ignored", advice].compact.join('. '))
+            oversight([name, *group, setting], ["isn't a setting, so it's ignored", advice].compact.join('. '))
           end
         end
       end

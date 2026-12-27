@@ -37,6 +37,10 @@ module Reviewer
       # Raised when the only thing wrong is a tool without a review command
       class MissingReviewCommandError < InvalidConfigurationError; end
 
+      # What YAML reads some text as when it isn't in quotes. Any other type comes from a tag, which can hold a value.
+      UNQUOTED = { 'Date' => 'date', 'Time' => 'time', 'Symbol' => 'symbol' }.freeze
+      private_constant :UNQUOTED
+
       attr_reader :configuration, :file
 
       # Creates a loader instance for the configuration file
@@ -91,7 +95,7 @@ module Reviewer
         refuse "The file couldn't be read: #{e.message}"
       rescue Psych::Exception => e
         refuse explain(e), line: (e.line if e.is_a?(Psych::SyntaxError))
-      rescue ArgumentError # Its message can include a value
+      rescue ArgumentError, TypeError # Its message can include a value
         refuse @text&.valid_encoding? ? "A value doesn't fit the type in its `!!` tag" : 'The file has to be saved as UTF-8'
       end
 
@@ -99,7 +103,7 @@ module Reviewer
         case error
         when Psych::SyntaxError then SyntaxHint.new(error, @text).to_s
         when Psych::BadAlias then "YAML aliases, such as `*defaults`, aren't supported. Write the settings out for each tool"
-        else "A value is read as a #{error.message[/\w+\z/].to_s.downcase}, not as text. Put it in quotes"
+        when Psych::DisallowedClass then "A value is read as a #{UNQUOTED.fetch(error.message[/\w+\z/], 'Ruby object')}, not as text. Put it in quotes"
         end
       end
     end
