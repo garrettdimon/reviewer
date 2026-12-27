@@ -216,7 +216,7 @@ module Reviewer
     # The three ways `rvw failed` passes with a failure still recorded
     def test_exceptions_leave_the_failure_recorded
       {
-        'only the files asked for' => [CONFIG, %w[-f b.rb], '✓ 1 passed'],
+        'only the files asked for' => [CONFIG, %w[-f b.rb], '✓ 1 tool passed'],
         'a renamed tool' => [CONFIG.sub('lint:', 'style:'), [], '- No tools ran. No previous run found'],
         'a missing optional tool' => [CONFIG.sub('bin/lint', 'absent-lint'), [], '- No tools ran: 1 missing']
       }.each do |exception, (config, arguments, last_line)|

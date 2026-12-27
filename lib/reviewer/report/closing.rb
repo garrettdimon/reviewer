@@ -134,7 +134,13 @@ module Reviewer
 
       def state_counts(selected)
         selected.map(&:state).tally.sort_by { |state, _count| Runner::Result::STATES.index(state) }
-                .map { |state, count| "#{count} #{state.to_s.tr('_', ' ')}" }
+                .map { |state, count| state_count(state, count) }
+      end
+
+      # A test command can pass without running any tests, so what passed is called a tool
+      def state_count(state, count)
+        counted = state == :passed ? pluralize(count, 'tool') : count
+        "#{counted} #{state.to_s.tr('_', ' ')}"
       end
 
       def names(selected) = selected.map(&:tool_name).join(', ')

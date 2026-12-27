@@ -90,7 +90,7 @@ module Reviewer
         session = build_session(arguments: Arguments.new(%w[--format summary]), tools: tools_collection)
         out, _err = capture_subprocess_io { session.review }
         assert_match(/✓/, out)
-        assert_match(/^✓ 1 passed/, out)
+        assert_match(/^✓ 1 tool passed/, out)
       end
     end
 

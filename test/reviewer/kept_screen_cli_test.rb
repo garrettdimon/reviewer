@@ -28,7 +28,7 @@ module Reviewer
         output = on_a_terminal(directory)
 
         refute_match SCREEN_CODES, output
-        assert_match(/Lint.*Success.*Tests.*Failure.*Exit Status 1.*broken.*✗ Tests failed, 1 passed/m, output)
+        assert_match(/Lint.*Success.*Tests.*Failure.*Exit Status 1.*broken.*✗ Tests failed, 1 tool passed/m, output)
       end
     end
 
