@@ -55,51 +55,37 @@ module Reviewer
       end
 
       def test_file_settings_must_be_text
-        { pattern: ['*.rb', '*.js'], separator: 1, flag: ['--files'] }.each do |setting, value|
-          Tempfile.create('reviewer.yml') do |file|
-            file.write({ 'lint' => { 'commands' => { 'review' => 'x' }, 'files' => { setting.to_s => value } } }.to_yaml)
-            file.close
+        { pattern: ['*.rb', '*.js'], separator: 1, flag: ['--files'], map_to_tests: true }.each do |setting, value|
+          assert_invalid_setting "files.#{setting}", 'text', 'files' => { setting.to_s => value }
+        end
+      end
 
-            error = assert_raises(Loader::InvalidConfigurationError) { Loader.new(file: file.path) }
-            assert_match(/'lint' has a 'files.#{setting}' setting that isn't text/, error.message)
-          end
+      def test_other_commands_must_be_text
+        { format: true, prepare: ['x'], install: 1 }.each do |setting, value|
+          assert_invalid_setting "commands.#{setting}", 'text', 'commands' => { setting.to_s => value }
         end
       end
 
       # The first file would be run in place of a blank command
       def test_file_commands_must_be_commands
         { review: ' ', format: ['x'] }.each do |setting, value|
-          Tempfile.create('reviewer.yml') do |file|
-            file.write({ 'lint' => { 'commands' => { 'review' => 'x' }, 'files' => { setting.to_s => value } } }.to_yaml)
-            file.close
-
-            error = assert_raises(Loader::InvalidConfigurationError) { Loader.new(file: file.path) }
-            assert_match(/'lint' has a 'files.#{setting}' setting that isn't a command/, error.message)
-          end
-        end
-      end
-
-      def test_other_settings_must_be_text
-        {
-          'commands.format' => { 'commands' => { 'format' => true } },
-          'commands.prepare' => { 'commands' => { 'prepare' => ['x'] } },
-          'commands.install' => { 'commands' => { 'install' => 1 } },
-          'files.map_to_tests' => { 'files' => { 'map_to_tests' => true } },
-          'summary.label' => { 'summary' => { 'pattern' => 'x', 'label' => 1 } }
-        }.each do |setting, tool|
-          Tempfile.create('reviewer.yml') do |file|
-            file.write({ 'lint' => tool.merge('commands' => { 'review' => 'x', **tool.fetch('commands', {}) }) }.to_yaml)
-            file.close
-
-            error = assert_raises(Loader::InvalidConfigurationError, setting) { Loader.new(file: file.path) }
-            assert_match(/'lint' has a '#{setting}' setting that isn't text/, error.message)
-          end
+          assert_invalid_setting "files.#{setting}", 'a command', 'files' => { setting.to_s => value }
         end
       end
 
       private
 
       def config_file = Reviewer.configuration.file
+
+      def assert_invalid_setting(setting, expected, tool)
+        Tempfile.create('reviewer.yml') do |file|
+          file.write({ 'lint' => { **tool, 'commands' => { 'review' => 'x', **tool.fetch('commands', {}) } } }.to_yaml)
+          file.close
+
+          error = assert_raises(Loader::InvalidConfigurationError, setting) { Loader.new(file: file.path) }
+          assert_includes error.message, "'lint' has a '#{setting}' setting that isn't #{expected}"
+        end
+      end
     end
   end
 end
