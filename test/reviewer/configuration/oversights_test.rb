@@ -77,6 +77,11 @@ module Reviewer
         assert_equal [5, 6], warnings.map(&:first)
       end
 
+      def test_a_name_repeated_inside_a_merge_is_left_out
+        assert_empty warnings_in(tool("<<: {env: {a: b, a: c}}\n  env: {a: d}"))
+        assert_empty warnings_in(tool("<<: {name: a}\n  <<: {description: b}"))
+      end
+
       # Ruby prints a pattern it finds odd, and the pattern can be private
       def test_checking_a_pattern_prints_nothing
         assert_silent { warnings_in(tool("summary: {pattern: 'hunter2**(', label: x}")) }

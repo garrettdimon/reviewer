@@ -34,11 +34,12 @@ module Reviewer
                 .sort_by.with_index { |problem, index| [problem.line.to_i, index] }
       end
 
-      # Finds names used more than once in the same place. YAML only keeps the last one.
+      # Finds names used more than once in the same place. YAML only keeps the last one. What's inside a
+      # merge (`<<`) is left out, because settings outside it can replace it.
       #
       # @return [Array<Array<String>>] the path of each one
       def repeated(node = @root, path = [])
-        entries_in(node).group_by { |key, _value| key.to_ruby }.flat_map do |name, entries|
+        entries_in(node).group_by { |key, _value| key.to_ruby }.except('<<').flat_map do |name, entries|
           here = [*path, name]
           (entries.size > 1 ? [here] : []) + repeated(entries.last.last, here)
         end
