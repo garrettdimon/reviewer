@@ -14,18 +14,25 @@ module Reviewer
     #   @return [Hash, nil] the closest known name for each unrecognized one
     # @!attribute hint
     #   @return [String, nil] what may have been meant, which JSON keeps apart from the message
-    UsageError = Struct.new(:code, :problem, :fix, :suggestions, :hint, keyword_init: true) do
+    # @!attribute problems
+    #   @return [Array<Configuration::Problem>, nil] each problem in the configuration file
+    UsageError = Struct.new(:code, :problem, :fix, :suggestions, :hint, :problems, keyword_init: true) do
       # @return [Hash] the documented JSON error report
       def to_h
-        message = [problem, fix].compact.join('. ')
-        Report.error(code: code, message: message, suggestions: suggestions, hint: hint)
+        message = [problem, *each_problem, fix].compact.join('. ')
+        Report.error(code: code, message: message, suggestions: suggestions, hint: hint, problems: problems&.map(&:to_h))
       end
 
       # @return [Array<String>] what to do about it, one line each
       def advice
         corrections = suggestions.to_h.map { |name, known| "#{name}: did you mean '#{known}'?" }
-        [fix, *corrections, hint].compact
+        [*each_problem, fix, *corrections, hint].compact
       end
+
+      private
+
+      # A single one is already in `problem`
+      def each_problem = problems.to_a.size > 1 ? problems.map(&:to_s) : []
     end
   end
 end

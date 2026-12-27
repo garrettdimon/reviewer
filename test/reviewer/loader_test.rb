@@ -45,40 +45,35 @@ module Reviewer
         end
       end
 
-      def test_review_commands_present_returns_true_for_valid_config
-        loader = Loader.new(file: config_file)
-        assert loader.review_commands_present?
-      end
-
       def test_raises_error_without_command_for_review
         assert_raises(Loader::MissingReviewCommandError) { Loader.new(file: 'test/fixtures/files/test_commands_no_review_command.yaml') }
       end
 
       def test_file_settings_must_be_text
         { pattern: ['*.rb', '*.js'], separator: 1, flag: ['--files'], map_to_tests: true }.each do |setting, value|
-          assert_invalid_setting "files.#{setting}", 'text', 'files' => { setting.to_s => value }
+          assert_invalid_setting "files.#{setting}", 'has to be text', 'files' => { setting.to_s => value }
         end
       end
 
       def test_other_commands_must_be_text
         { format: true, prepare: ['x'], install: 1 }.each do |setting, value|
-          assert_invalid_setting "commands.#{setting}", 'text', 'commands' => { setting.to_s => value }
+          assert_invalid_setting "commands.#{setting}", 'has to be text', 'commands' => { setting.to_s => value }
         end
       end
 
       # A list under `env` would be ignored, and the tool could pass without a variable it needs
       def test_env_and_flags_say_what_they_accept
-        ['CI', ['STRICT=1'], []].each { |value| assert_invalid_setting 'env', 'a mapping', 'env' => value }
-        assert_invalid_setting 'env', 'a mapping of single values', 'env' => { 'only' => %w[a b] }
-        assert_invalid_setting 'env', 'a mapping of variable names, such as `rails_env`,', 'env' => { 'my-option' => 'x' }
-        assert_invalid_setting 'flags', 'a mapping or a list', 'flags' => 'verbose'
-        assert_invalid_setting 'flags', 'a mapping or a list of single values', 'flags' => { 'only' => %w[a b] }
+        ['CI', ['STRICT=1'], []].each { |value| assert_invalid_setting 'env', 'has to be names and values', 'env' => value }
+        assert_invalid_setting 'env', 'has to be names with one value each', 'env' => { 'only' => %w[a b] }
+        assert_invalid_setting 'env', 'has to be names a shell accepts', 'env' => { 'my-option' => 'x' }
+        assert_invalid_setting 'flags', 'has to be names and values, or a list', 'flags' => 'verbose'
+        assert_invalid_setting 'flags', 'has to be names with one value each, or a list of single values', 'flags' => { 'only' => %w[a b] }
       end
 
       # The first file would be run in place of a blank command
       def test_file_commands_must_be_commands
         { review: ' ', format: ['x'] }.each do |setting, value|
-          assert_invalid_setting "files.#{setting}", 'a command', 'files' => { setting.to_s => value }
+          assert_invalid_setting "files.#{setting}", 'has to be a command', 'files' => { setting.to_s => value }
         end
       end
 
@@ -92,7 +87,7 @@ module Reviewer
           file.close
 
           error = assert_raises(Loader::InvalidConfigurationError, setting) { Loader.new(file: file.path) }
-          assert_includes error.message, "The '#{setting}' setting for 'lint' isn't #{expected} in"
+          assert_match(/#{Regexp.escape("`#{setting}` for 'lint'")} .*#{Regexp.escape(expected)}/, error.message)
         end
       end
     end

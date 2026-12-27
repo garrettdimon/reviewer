@@ -269,7 +269,7 @@ Usage errors identify the problem in `error.code`:
 | `history_error` | `failed` can't read or save `.reviewer_history.yml`, so a failure could be missing from it |
 | `invalid_option` | An option Reviewer doesn't have |
 | `missing_configuration` | No `.reviewer.yml` in the current directory |
-| `invalid_configuration` | A `.reviewer.yml` that can't be read, a tool without a `review` command, or a setting of the wrong kind, such as `files` that isn't a mapping |
+| `invalid_configuration` | A `.reviewer.yml` that can't be read, a tool without a `review` command, or a setting of the wrong kind, such as text for `files`. `error.problems` lists each one with its `message`, and its `line`, `tool` and `setting` when known |
 
 `--capabilities` returns the same report when its options or configuration can't be used. In text,
 running without a `.reviewer.yml` offers to set one up and exits 0.

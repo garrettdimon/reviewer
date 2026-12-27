@@ -33,14 +33,14 @@ module Reviewer
         Configuration::Loader.configuration(file: @configuration.file)
         report.set_configuration(path: configuration_path(config_file), state: :valid)
         :valid
-      rescue Configuration::Loader::InvalidConfigurationError => e
-        invalid_configuration('Invalid configuration', e.message, config_file)
       rescue Configuration::Loader::MissingReviewCommandError => e
-        invalid_configuration('Missing review command', e.message, config_file)
+        invalid_configuration('Missing review command', e, config_file)
+      rescue Configuration::Loader::InvalidConfigurationError => e
+        invalid_configuration('Invalid configuration', e, config_file)
       end
 
-      def invalid_configuration(message, detail, config_file)
-        report.add(:configuration, status: :error, message: message, detail: detail)
+      def invalid_configuration(message, error, config_file)
+        error.problems.each { |problem| report.add(:configuration, status: :error, message: message, detail: problem.to_s) }
         report.set_configuration(path: configuration_path(config_file), state: :invalid)
         :invalid
       end

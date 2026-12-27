@@ -128,10 +128,15 @@ module Reviewer
       code = USAGE_ERROR_CODES.find { |type, _code| error.is_a?(type) }.last
       fix = 'Run `rvw --help` for usage.' if error.is_a?(Slop::Error)
       usage_error = Session::UsageError.new(code: code, problem: error.message, fix: fix)
+      usage_error = invalid_configuration(error, code) if error.is_a?(Configuration::Loader::InvalidConfigurationError)
 
       # The options may be what couldn't be parsed, so this can't ask `arguments`
       Session::Formatter.new(output).usage_error(usage_error, json: Arguments.json_requested?(ARGV))
       exit Session::USAGE_ERROR
+    end
+
+    def invalid_configuration(error, code)
+      Session::UsageError.new(code: code, problem: error.headline, problems: error.problems)
     end
 
     # Setup is a conversation, so a caller asking for JSON gets an error report instead

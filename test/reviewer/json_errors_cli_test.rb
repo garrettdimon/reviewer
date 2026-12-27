@@ -155,7 +155,7 @@ module Reviewer
         run = rvw(directory)
 
         assert_equal 2, run.exit_status
-        assert_match(/syntax error/, run.stdout)
+        assert_match(/isn't valid YAML/, run.stdout)
         assert_empty run.stderr
       end
     end
@@ -186,6 +186,28 @@ module Reviewer
           assert_error_report 'missing_tags', fmt(directory, *arguments), arguments.join(' ')
         end
         assert_equal 'passed', rvw(directory, '--format', '--json').json.dig('tools', 0, 'state')
+      end
+    end
+
+    TWO_PROBLEMS = "lint:\n  env: x\n  commands: {review: x}\nspec: x\n"
+
+    def test_text_shows_every_configuration_problem_and_ends_with_the_result
+      with_project(TWO_PROBLEMS) do |directory|
+        lines = rvw(directory).stdout.lines.map(&:chomp).reject(&:empty?)
+
+        assert_equal(['Line 2: `env`', "Line 4: 'spec", '✗ No tools ran'], lines.map { |line| line[/\A(Line \d: .{5}|✗ No tools ran)/] })
+        assert_match(/has 2 problems to fix\z/, lines.last)
+        assert_match(/Line 2: `env`.*Line 4: 'spec'/m, rvw(directory, 'doctor').stdout)
+      end
+    end
+
+    def test_json_lists_every_configuration_problem
+      with_project(TWO_PROBLEMS) do |directory|
+        error = rvw(directory, '--json').json['error']
+        places = error['problems'].map { |problem| problem.values_at('line', 'tool', 'setting') }
+
+        assert_equal [[2, 'lint', 'env'], [4, 'spec', nil]], places
+        error['problems'].each { |problem| assert_includes error['message'], problem['message'] }
       end
     end
 

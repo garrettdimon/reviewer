@@ -57,9 +57,9 @@ Check these first:
   `skip_in_batch: "false"`, with quotes, no longer turns a tool off, and neither do `"no"`, `"off"`, `n` and `0`.
 - **Output:** a failure no longer clears the terminal. Errors from Rake, from missing tools and in `--format summary`
   are shown, and the last lines of long output aren't cut off.
-- **Configuration errors:** a setting of the wrong kind is explained and exits 2, in place of a backtrace or a skipped
-  tool. So are a tool named with a number and a file that isn't UTF-8. With `--json`, configuration and option errors are
-  JSON.
+- **Configuration errors:** a setting of the wrong kind exits 2, in place of a backtrace or a skipped tool. So do a
+  tool named with a number and a file that isn't UTF-8. The error gives the line and an example that works, and lists
+  every problem in the file. With `--json`, configuration and option errors are JSON.
 - **Estimated times:** they use a command's last five runs. The first four used to be kept for good.
 - **Crashes:** Ctrl-C ends a run with exit status 130 and no backtrace. Running one tool works without a terminal,
   such as in a sandbox. A `.reviewer_history.yml` that can't be read or saved gives a warning. `rvw failed`
