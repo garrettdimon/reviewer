@@ -122,6 +122,9 @@ A path given with `-f` that isn't a file, such as a mistyped name, a deleted fil
 fail the run. The line before the result names it, as in `Not a file: test/a_test.rb:10`. A folder is named
 too, unless a tool was given it. A deleted source file can still run its test.
 
+With `map_to_tests`, a review also names each requested file under `app/` or `lib/` that has no test, as in
+`No matching test: lib/user.rb`. Another test can still cover it, so this doesn't fail the run.
+
 The [configuration reference](configuration.md#file-targeting) describes filtering, file-scoped
 commands, and Minitest/RSpec source-to-test mapping.
 
@@ -238,6 +241,7 @@ Every summary contains `total`, all five state counts, and `duration`; the state
 `request` holds what was asked for: `selectors` lists the tools, tags, and keywords by name, and
 `files` lists every requested path, including those a keyword such as `staged` selected. `not_files` appears
 when a path given with `-f` isn't a file, such as a mistyped name, and lists each one that no tool was given.
+`without_tests` appears when a tool with `map_to_tests` finds no test for a requested file under `app/` or `lib/`.
 
 A tool also includes these fields when they apply:
 
@@ -377,7 +381,8 @@ rvw --json
 - Pass paths with `-f`. A bare path is treated as a tool name. When the file exists, the error usually
   shows the command to use.
 - Look for `Not a file:` before the result, or `not_files` in JSON. A run can pass without checking a path
-  that was mistyped or had a line number.
+  that was mistyped or had a line number. `No matching test:`, or `without_tests`, names changed files that no test
+  was found for.
 - Check `accepts_files` in `--capabilities` before limiting a tool to files. A tool without it is
   skipped.
 

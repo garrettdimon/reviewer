@@ -28,8 +28,9 @@ Start with the settings to edit, then run your usual review and look up anything
       format: npx @biomejs/biome check --fix
   ```
 
-- **`skip_in_batch: "false"` or `disabled: "false"`, with quotes:** this turned the tool off. It now runs, and its `format` command can
-  change files when you run `fmt`. To keep the tool off, use `skip_in_batch: true`.
+- **`skip_in_batch` or `disabled` set to `"false"`, `"no"` or `"off"` with quotes, or to `n` or `0`:** this turned the
+  tool off. It now runs, and its `format` command can change files when you run `fmt`. To keep the tool off, use
+  `skip_in_batch: true`.
 - **An `env` or `flags` value that adds to the command, such as `a|tee` or `a;b`:** the tool now gets the value as
   written. Put the extra command in the tool's `review` command.
 - **A `required` key on a tool:** Reviewer used to ignore it. It's now a setting, and must be `true` or `false`.
@@ -59,6 +60,10 @@ Start with the settings to edit, then run your usual review and look up anything
 
 - **`.reviewer.yml` is invalid, or is missing when you use `--json`:** a missing file used to exit 0. So could an
   invalid one, such as when a `review` command was blank or the mistake was in a tool that didn't run.
+- **A setting in `.reviewer.yml` that Reviewer can't use:** these used to be ignored, skip the tool or break its command.
+  - `skip_in_batch` or `disabled` with other text, such as `disabled: too slow`. Use `true` and put the reason in a
+    comment.
+  - A list or mapping as a value inside `env` or `flags`, such as `only: [a, b]`. Write it as text: `only: a,b`.
 - **`-t` without a tag:** it was ignored, so `rvw -t` ran every tool.
 - **Git can't list your files:** `staged`, `unstaged`, `modified` and `untracked` stop before any tool runs. This
   includes running outside a repository, and `modified` before the first commit. Reviewer used to continue with
