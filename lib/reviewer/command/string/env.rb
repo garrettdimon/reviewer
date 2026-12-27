@@ -28,7 +28,7 @@ module Reviewer
 
         # Converts environment variables to an array of KEY=value strings
         #
-        # @return [Array<String, nil>] array of formatted env vars, nil for empty values
+        # @return [Array<String, nil>] array of formatted env vars, nil for blank values
         def to_a
           env_pairs.map { |key, value| env(key, value) }
         end
@@ -36,13 +36,7 @@ module Reviewer
         private
 
         def env(key, value)
-          key_str = key.to_s.strip
-          value_str = value.to_s.strip
-          return nil if key_str.empty? || value_str.empty?
-
-          value_str = quote(value_str) if needs_quotes?(value)
-
-          "#{key_str.upcase}=#{value_str}"
+          "#{key.to_s.strip.upcase}=#{quote(value.to_s.chomp)}" unless value.nil?
         end
       end
     end
