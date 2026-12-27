@@ -24,6 +24,9 @@ module Reviewer
         "lint: rubocop\n" => [1, "'lint' is text, but has to be settings. For example: `lint: {commands: {review: rubocop}}`"],
         '' => [nil, 'There are no tools in the file. For example: `rubocop: {commands: {review: rubocop}}`'],
         "- lint\n" => [nil, 'This is a list, not tools by name. For example: `rubocop: {commands: {review: rubocop}}`'],
+        "a: &a\n  commands: {review: x}\nb: *a\n" => [nil, "YAML aliases, such as `*defaults`, aren't supported. Write the settings out for each tool"],
+        "lint:\n  description: 2026-12-27\n" => [nil, 'A value is read as a date, not as text. Put it in quotes'],
+        "lint:\n  tags: :a\n" => [nil, 'A value is read as a symbol, not as text. Put it in quotes'],
         "lint:\n\tcommands: x\n" => [2, /valid YAML.*Indent with spaces, not tabs/],
         "lint:\n  commands:\n    review: echo a: b\n" => [3, /valid YAML.*Put a value that contains a colon and a space in quotes/]
       }.freeze

@@ -88,12 +88,18 @@ module Reviewer
         raise MissingConfigurationError, "Tools configuration file couldn't be found at `#{file}`"
       rescue SystemCallError => e
         refuse "The file couldn't be read: #{e.message}"
-      rescue Psych::DisallowedClass, Psych::BadAlias => e
-        refuse "Reviewer doesn't accept this kind of YAML: #{e.message}"
-      rescue Psych::SyntaxError => e
-        refuse SyntaxHint.new(e, file).to_s, line: e.line
+      rescue Psych::Exception => e
+        refuse explain(e), line: (e.line if e.is_a?(Psych::SyntaxError))
       rescue ArgumentError => e # Psych opens the file as UTF-8, which Ruby refuses for UTF-16
         refuse "The file has to be saved as UTF-8: #{e.message}"
+      end
+
+      def explain(error)
+        case error
+        when Psych::SyntaxError then SyntaxHint.new(error, file).to_s
+        when Psych::BadAlias then "YAML aliases, such as `*defaults`, aren't supported. Write the settings out for each tool"
+        else "A value is read as a #{error.message[/\w+\z/].to_s.downcase}, not as text. Put it in quotes"
+        end
       end
     end
   end
