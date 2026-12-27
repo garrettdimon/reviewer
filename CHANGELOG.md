@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-27
+
 This release fixes cases where Reviewer reported a failed, skipped or incomplete check as a pass.
 
 ### Upgrade notes
@@ -32,6 +34,7 @@ Check these first:
 - `No matching test:` for a file under `app` or `lib` that `map_to_tests` finds no test for, with `without_tests` in
   JSON. It doesn't change the exit status.
 - A suggested command when a file is given without `-f`.
+- `--capabilities` says whether each tool is `required` and accepts files. `rvw doctor` marks required tools.
 - A guide to using Reviewer in CI and with coding agents.
 - Support for Ruby 4.1. Ruby 3.2 and newer still work.
 
@@ -62,7 +65,9 @@ Check these first:
 - **Crashes:** Ctrl-C ends a run with exit status 130 and no backtrace. Running one tool works without a terminal,
   such as in a sandbox. A `.reviewer_history.yml` that can't be read or saved gives a warning. `rvw failed`
   and `fmt failed` check it first and exit 2.
-- **`rvw init`:** RuboCop settings use `--autocorrect` in place of the deprecated option.
+- **`rvw init`:** ESLint, Stylelint and Biome settings check or format only the files you ask for. RuboCop settings use
+  `--autocorrect` in place of the deprecated option.
+- **`rvw doctor`:** it no longer suggests a tool you already have under a name with hyphens, such as `bundle-audit`.
 
 ## [1.2.0] - 2026-09-24
 
