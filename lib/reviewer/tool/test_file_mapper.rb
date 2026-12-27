@@ -38,10 +38,14 @@ module Reviewer
 
       private
 
+      # A source file can be named like a test, as in app/models/ab_test.rb. A test can also sit beside the
+      # code it covers, so that name counts as a test only when the file has no test of its own.
       def map_file(file)
-        return [file] if test_file?(file)
+        path = ProjectPath.relative(file)
+        return [file] if test_file?(file) && !path.match?(SOURCE_DIR)
 
-        source_to_tests(ProjectPath.relative(file)).select { |path| File.exist?(path) }
+        tests = source_to_tests(path).select { |test| File.exist?(test) }
+        tests.empty? && test_file?(file) ? [file] : tests
       end
 
       def test_file?(file)
