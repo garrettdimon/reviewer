@@ -64,21 +64,29 @@ module Reviewer
       end
     end
 
+    FALSE_SETTINGS = <<~YAML
+      tests:
+        env: false
+        flags: false
+        commands: { review: echo, format: false, prepare: false, install: false }
+        files: { review: false, format: false, flag: false, separator: false, pattern: false, map_to_tests: false }
+        summary: { pattern: false, label: false }
+    YAML
+
     # As in 1.2, where false turned an optional setting off
     def test_false_leaves_a_setting_out
-      config = <<~YAML
-        tests:
-          env: false
-          flags: false
-          commands: { review: echo, format: false, prepare: false, install: false }
-          files: { review: false, format: false, flag: false, separator: false, pattern: false, map_to_tests: false }
-          summary: { pattern: false, label: false }
-      YAML
-
-      with_project(config, files: { 'a.rb' => '' }) do |directory|
+      with_project(FALSE_SETTINGS, files: { 'a.rb' => '' }) do |directory|
         assert_equal 'echo a.rb', rvw(directory, '-f', 'a.rb', '--json').json.dig('tools', 0, 'command')
         assert_equal 'No tools support the requested format command', fmt(directory, '--json').json['message']
-        assert_equal({ 'review' => 'echo' }, rvw(directory, 'doctor', '--json').json.dig('configured_tools', 0, 'commands'))
+      end
+    end
+
+    def test_reports_show_only_the_commands_a_tool_has
+      with_project(FALSE_SETTINGS) do |directory|
+        { 'doctor --json' => ['configured_tools', { 'review' => 'echo' }],
+          '--capabilities' => ['tools', { 'review' => 'echo', 'format' => false }] }.each do |request, (list, commands)|
+          assert_equal commands, rvw(directory, *request.split).json.dig(list, 0, 'commands')
+        end
       end
     end
 
