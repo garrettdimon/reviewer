@@ -38,7 +38,7 @@ module Reviewer
           {
             'color' => '--color', 'q' => '-q', 'n 5' => '--n 5', 'seed 13' => '--seed 13', 'seed 13 --verbose' => '--seed 13 --verbose',
             'name=a' => '--name=a', 'name="a b"' => '--name="a b"', 'name="a|b" --verbose' => '--name="a|b" --verbose',
-            'name=a\ b' => '--name=a\ b', 'name=\d+ --verbose' => '--name=\d+ --verbose', "name=\\d+\t--verbose" => "--name=\\d+\t--verbose", 'name=#$TICKET' => '--name=#$TICKET',
+            'name=a\ b' => '--name=a\ b', 'name=#$TICKET' => '--name=#$TICKET',
             "format json\t--verbose" => "--format json\t--verbose", ' app/' => '-- app/', "\ncolor\n" => '--color',
             '$(cat flags)' => '--$(cat flags)', '`cat flags`' => '--`cat flags`'
           }.each { |item, flag| assert_equal flag, Reviewer::Command::String::Flags.new([item]).to_s }
@@ -74,6 +74,16 @@ module Reviewer
             assert_equal ["--#{item}"], Shellwords.split(Reviewer::Command::String::Flags.new([item]).to_s)
           end
           assert_equal "--'a|cat'", Reviewer::Command::String::Flags.new({ 'a|cat': nil }).to_s
+        end
+
+        def test_a_backslash_is_kept_when_another_flag_follows
+          { 'name=/test_\d+/ --verbose' => ['--name=/test_\d+/', '--verbose'], "name=/\\w\\D/\t--verbose" => ['--name=/\w\D/', '--verbose'],
+            'name /\d/ --only "\d b" a\ b' => ['--name', '/\d/', '--only', '\d b', 'a b'] }.each do |item, words|
+            command = Reviewer::Command::String::Flags.new([item]).to_s
+
+            assert_equal words.join("\n"), `printf '%s\n' #{command}`.chomp, item
+          end
+          assert_equal '--name=$SUITE\test --verbose', Reviewer::Command::String::Flags.new(['name=$SUITE\test --verbose']).to_s
         end
 
         def test_a_listed_value_keeps_a_backslash_that_escapes_nothing

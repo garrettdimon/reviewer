@@ -72,12 +72,13 @@ module Reviewer
           parts.captures unless parts.nil? || parts[:name].match?(SHELL_EXPANSION) || breaks_word?(parts[:name])
         end
 
-        # After `=`, a `#` is in the middle of a word. With a space, a value that would only lose a backslash is
-        # left alone, since the quotes would take in the flags after it.
+        # After `=`, a `#` is in the middle of a word. With a space, quotes would take in the flags after the
+        # value, so a backslash is kept without them.
         def listed_value(value, after:)
           return quote(value) if breaks_item?(value) || (after != '=' && starts_comment?(value))
+          return value unless loses_backslash?(value)
 
-          !value.match?(/[ \t]/) && loses_backslash?(value) ? quote(value) : value
+          value.match?(/[ \t]/) ? double_backslashes(value) : quote(value)
         end
 
         def breaks_item?(text) = breaks_word?(text.tr("\t", ' '))
