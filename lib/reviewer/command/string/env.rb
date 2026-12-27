@@ -37,12 +37,10 @@ module Reviewer
 
         def env(key, value)
           key_str = key.to_s.strip
-          value_str = value.to_s.strip
+          value_str = value.to_s.chomp
           return nil if key_str.empty? || value_str.empty?
 
-          value_str = quote(value_str) if needs_quotes?(value)
-
-          "#{key_str.upcase}=#{value_str}"
+          "#{key_str.upcase}=#{quote(value_str)}"
         end
       end
     end

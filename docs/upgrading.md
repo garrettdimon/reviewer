@@ -31,8 +31,14 @@ Start with the settings to edit, then run your usual review and look up anything
 - **`skip_in_batch` or `disabled` set to `"false"`, `"no"` or `"off"` with quotes, or to `n` or `0`:** this turned the
   tool off. It now runs, and its `format` command can change files when you run `fmt`. To keep the tool off, use
   `skip_in_batch: true`.
-- **An `env` or `flags` value that adds to the command, such as `a|tee` or `a;b`:** the tool now gets the value as
-  written. Put the extra command in the tool's `review` command.
+- **An `env` or `flags` value that needs a shell:** the tool now gets each value exactly as written, and only `commands`
+  are read by a shell. Move these to the tool's `review` command:
+  - A variable, such as `$HOME`. `$SEED` still works.
+  - A file pattern or `~`, such as `*.rb` or `~/reports`.
+  - Another command, such as `$(date)`, `a|tee` or `a;b`.
+
+  Also remove quotes and backslashes that were there for the shell. For `name: '"a b"'`, write `name: a b`.
+- **`flags` written as a list:** each item is now one flag. Write `seed 13` as `seed=13`, or use a mapping: `seed: 13`.
 - **A `required` key on a tool:** Reviewer used to ignore it. It's now a setting, and must be `true` or `false`.
 - **`pstore` limited to 0.2 in your Gemfile:** Reviewer now needs pstore 0.3. With that limit, Bundler stays on
   Reviewer 1.2.0 without an error. Raise the limit, then run `bundle update reviewer`.

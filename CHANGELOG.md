@@ -16,6 +16,8 @@ Check these first:
   Git errors now exit 2.
 - **Scripts that read text output:** the last lines changed. JSON has new fields, and none were removed.
 - **Tools that ask questions or stop at a breakpoint:** they get no input when run through Reviewer.
+- **`env` or `flags` values that need a shell, such as `$HOME`, `*.rb` or their own quotes:** the tool now gets them as
+  written. Move them to `commands`.
 - **`pstore` limited to 0.2 in your Gemfile:** raise it to 0.3. Otherwise Bundler stays on Reviewer 1.2.0.
 
 ### Added
@@ -31,7 +33,7 @@ Check these first:
   JSON. It doesn't change the exit status.
 - A suggested command when a file is given without `-f`.
 - A guide to using Reviewer in CI and with coding agents.
-- Tests on Ruby 4.1.
+- Support for Ruby 4.1. Ruby 3.2 and newer still work.
 
 ### Fixed
 
@@ -46,9 +48,9 @@ Check these first:
 - **`prepare` commands:** when one fails, the end of the run says that tool's results may be out of date, JSON has
   `failed_preparation`, and the next run tries it again. The failure used to be hidden for six hours. It doesn't
   change the exit status.
-- **`env` and `flags` values:** one with both a space and an apostrophe, or with a character such as `|`, `;` or `&`,
-  reaches the tool as written. It used to break the command, which could pass or report the tool as not installed. This
-  includes `flags` written as a list. The backslash in a value such as `/test_\d+/` is no longer lost.
+- **`env` and `flags` values:** every value reaches the tool as written, including each item in a list of `flags`. A
+  character such as `|`, `;` or an apostrophe used to break the command, which could pass or report the tool as not
+  installed, and a value such as `/test_\d+/` lost its backslash.
 - **Tool selection:** tools run in the order they have in `.reviewer.yml`, also when names and tags are combined.
   `skip_in_batch: "false"`, with quotes, no longer turns a tool off, and neither do `"no"`, `"off"`, `n` and `0`.
 - **Output:** a failure no longer clears the terminal. Errors from Rake, from missing tools and in `--format summary`

@@ -166,16 +166,20 @@ Environment keys are uppercased and prepended as `KEY=value`.
 
 Flags apply only to review commands. A one-character key becomes a short flag such as `-v`; longer
 keys become long flags such as `--verbose`. Empty values produce a switch. Each value is text or a number, not a
-list. For a flag that needs `=`, write `flags` as a list: `flags: [verbose, name=user]`. In a list, put
-your own quotes around a value with spaces.
+list.
 
-In `env` and `flags`, Reviewer quotes a value that a shell would otherwise split or cut short, so the tool gets
-it as written and `name: /save|load/` works. That covers a space, tab or line break, any of `|`, `&`, `;`, `<`,
-`>`, `(` and `)`, a `#` at the start of a flag, an unclosed quote as in `it's`, and a backslash before a letter or
-number, as in `/test_\d+/`.
+For a flag that needs `=`, write `flags` as a list, with one flag in each item: `flags: [verbose, name=user]`.
 
-Without a space, a value can still use the shell's own syntax, such as `$HOME`, `*.rb` or its own quotes. Quote
-one that mixes the two yourself, such as `'"$HOME/a|b"'`.
+The tool gets each value in `env` and `flags` exactly as YAML reads it, apart from a line break at its end. Only `$SEED`
+is replaced. So `name: /save|load \d+/` works, and `$HOME`, `*.rb` and `~` stay plain text.
+
+`commands` are read by a shell. Put anything there that needs one, such as a variable, a file pattern or a pipe:
+
+```yaml
+tests:
+  commands:
+    review: REPORTS="$HOME/reports" bundle exec rake test
+```
 
 ## Tools that wait for input
 
