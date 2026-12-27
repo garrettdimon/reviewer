@@ -25,16 +25,20 @@ module Reviewer
         resolved.select { |file| File.exist?(file) }
       end
 
+      # Finds the source files this tool has no test for
+      # @param files [Array<String>] the requested files
+      #
+      # @return [Array<String>, nil] the files, or nil when the tool doesn't look for tests
+      def without_tests(files)
+        mapper.without_tests(files) if mapper.supported?
+      end
+
       private
 
       attr_reader :settings
 
-      def map(files)
-        mapper = settings.map_to_tests
-        return files unless mapper
-
-        TestFileMapper.new(mapper).map(files)
-      end
+      def mapper = @mapper ||= TestFileMapper.new(settings.map_to_tests || nil)
+      def map(files) = mapper.map(files)
 
       def filter(files)
         files.select do |file|

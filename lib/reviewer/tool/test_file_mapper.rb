@@ -29,6 +29,14 @@ module Reviewer
         files.flat_map { |file| map_file(file) }.uniq
       end
 
+      # Finds the source files that have no test
+      # @param files [Array<String>] the files to check
+      #
+      # @return [Array<String>] the existing Ruby files under `app` or `lib` that map to nothing
+      def without_tests(files)
+        files.select { |file| source_file?(file) && map_file(file).empty? }
+      end
+
       # Checks if the framework is supported for mapping
       #
       # @return [Boolean] true if the framework is :minitest or :rspec
@@ -46,6 +54,10 @@ module Reviewer
 
         tests = source_to_tests(path).select { |test| File.exist?(test) }
         tests.empty? && test_file?(file) ? [file] : tests
+      end
+
+      def source_file?(file)
+        file.end_with?('.rb') && ProjectPath.relative(file).match?(SOURCE_DIR) && File.file?(file)
       end
 
       def test_file?(file)

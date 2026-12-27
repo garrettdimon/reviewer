@@ -75,6 +75,7 @@ module Reviewer
     def run_json(command_type, current_tools)
       report = run_batch(command_type, current_tools, runner_strategy(current_tools))
       request = arguments.request
+      request[:without_tests] = report.without_tests if report.without_tests.any?
       request[:not_files] = report.not_files if report.not_files.any?
       puts JSON.pretty_generate(report.to_h(request: request))
       report.exit_code
@@ -95,10 +96,17 @@ module Reviewer
     # saving its results can fail too, and before the result, which is last.
     def run_batch(command_type, current_tools, strategy)
       not_files = arguments.files.not_files
+      without_tests = command_type == :review ? files_without_tests(current_tools) : []
       Batch.new(command_type, current_tools, strategy: strategy, context: context).run.tap do |report|
         report.record_not_files(not_files)
+        report.without_tests = without_tests
         formatter.history_problem(context.history.problem)
       end
+    end
+
+    # One test tool can cover what another doesn't, so these are the files that none of them has a test for
+    def files_without_tests(current_tools)
+      current_tools.filter_map { |tool| tool.files_without_tests(arguments.files.to_a) }.reduce(:&) || []
     end
 
     def json_output?
