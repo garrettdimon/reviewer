@@ -57,7 +57,7 @@ module Reviewer
         end
 
         def test_a_value_that_uses_shell_syntax_is_left_alone
-          ['$HOME', '~/reports', '*.rb', "'a|b'", '"a|b"', 'a\|b', '$(date;id)', '${A}|b'].each do |value|
+          ['$HOME', '~/reports', '*.rb', "'a|b'", '"a|b"', 'a\|b', '$(date;id)', '${A}|b', "$'it\\'s'", %q("${A:-"it's"}")].each do |value|
             env = Reviewer::Command::String::Env.new({ opts: value })
 
             assert_equal "OPTS=#{value}", env.to_s

@@ -14,6 +14,9 @@ module Reviewer
         # What shows that a value was written for a shell, with its own quotes or something to expand
         SHELL_SYNTAX = /['"\\`]|\$[\w{(]/
 
+        # An expansion that can hold quotes of its own
+        NESTS_QUOTES = /\$['"({]|`/
+
         private
 
         def needs_quotes?(value)
@@ -23,8 +26,11 @@ module Reviewer
           value.include?(' ') || (text.match?(ENDS_WORD) && !text.match?(SHELL_SYNTAX)) || unclosed_quote?(text)
         end
 
-        # Such as the apostrophe in "it's", which would take in everything up to the next one
+        # Such as the apostrophe in "it's", which would take in everything up to the next one. Quotes can nest
+        # inside an expansion in ways Shellwords can't read, so a value with one is left to the shell.
         def unclosed_quote?(text)
+          return false if text.match?(NESTS_QUOTES)
+
           Shellwords.split(text)
           false
         rescue ArgumentError
