@@ -23,7 +23,7 @@ module QuickCLI
       files = %w[output errors].map { |name| File.join(printed, name) }
       @server.puts JSON.generate([directory, *files, arguments])
       exit_status = Integer(@server.gets)
-      CLIProject::CLIRun.new(*files.map { |file| File.read(file) }, exit_status)
+      CLIProject::CLIRun.new(*files.map { |file| File.read(file, encoding: Encoding::UTF_8) }, exit_status)
     end
   end
 end

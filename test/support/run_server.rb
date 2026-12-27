@@ -23,6 +23,7 @@ def review_in(directory, output, errors, arguments)
   Reviewer.review
 end
 
+$stdin.set_encoding(Encoding::UTF_8) # File names arrive as UTF-8, whatever the locale
 $stdin.each_line do |line|
   pid = fork { review_in(*JSON.parse(line)) }
   puts Process.wait2(pid).last.exitstatus
