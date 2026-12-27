@@ -28,7 +28,7 @@ Start with the settings to edit, then run `rvw` and look up anything that fails 
       format: npx @biomejs/biome check --fix
   ```
 
-- **`skip_in_batch: "false"`, with quotes:** this turned the tool off. It now runs, and its `format` command can
+- **`skip_in_batch: "false"` or `disabled: "false"`, with quotes:** this turned the tool off. It now runs, and its `format` command can
   change files when you run `fmt`. To keep the tool off, use `skip_in_batch: true`.
 - **A `required` key on a tool:** Reviewer used to ignore it. It's now a setting, and must be `true` or `false`.
 - **`pstore` limited to 0.2 in your Gemfile:** Reviewer now needs pstore 0.3. With that limit, Bundler stays on
@@ -60,8 +60,8 @@ Start with the settings to edit, then run `rvw` and look up anything that fails 
 - **Git can't list your files:** `staged`, `unstaged`, `modified` and `untracked` stop before any tool runs. This
   includes running outside a repository, and `modified` before the first commit. Reviewer used to continue with
   whatever files were left, or review nothing and exit 0.
-- **`rvw failed` or `fmt failed` when `.reviewer_history.yml` can't be read or written:** the error says how to fix
-  it.
+- **`rvw failed` or `fmt failed` when `.reviewer_history.yml` can't be read or written:** they check it before any
+  tool runs, and the error says how to fix it.
 
 ### Retries
 

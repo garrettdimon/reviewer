@@ -35,8 +35,8 @@ Check these first:
 
 - **Results:** a tool that fails without output stays failed. Only exit status 127 counts as not installed. A tool
   killed by a signal, or that can't start, fails.
-- **`rvw failed`:** it passes only once everything that failed has passed. It stays within the files you asked for
-  and reuses the seed that failed.
+- **`rvw failed`:** it passes only once everything that failed has passed. It stays within the files you asked for,
+  unless one is gone or no longer matches, and reuses the seed that failed.
 - **File selection:** Git keywords work from a subfolder and with quotes, backslashes or spaces in file names. Patterns
   such as `*.{js,ts}` match. A path such as `./lib/user.rb` maps to its test. `prepare` commands aren't given files.
 - **Tool selection:** tools run in the order they have in `.reviewer.yml`, also when names and tags are combined.
@@ -46,8 +46,8 @@ Check these first:
 - **Configuration errors:** a setting of the wrong kind is explained and exits 2, in place of a backtrace. With `--json`,
   configuration and option errors are JSON.
 - **Crashes:** Ctrl-C ends a run with exit status 130 and no backtrace. Running one tool works without a terminal,
-  such as in a sandbox. A `.reviewer_history.yml` that can't be read or saved gives a warning, and only
-  `rvw failed` and `fmt failed` stop.
+  such as in a sandbox. A `.reviewer_history.yml` that can't be read or saved gives a warning. `rvw failed`
+  and `fmt failed` check it first and exit 2.
 - **`rvw init`:** RuboCop settings use `--autocorrect` in place of the deprecated option.
 
 ## [1.2.0] - 2026-09-24
