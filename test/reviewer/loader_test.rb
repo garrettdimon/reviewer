@@ -66,7 +66,7 @@ module Reviewer
         end
       end
 
-      # Only `flags` can also be a list, so only its message offers one
+      # A list under `env` is accepted but does nothing, so only the message for `flags` offers one
       def test_env_and_flags_say_what_they_accept
         assert_invalid_setting 'env', 'a mapping', 'env' => 'CI'
         assert_invalid_setting 'env', 'a mapping of single values', 'env' => { 'only' => %w[a b] }
