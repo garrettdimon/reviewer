@@ -41,6 +41,18 @@ bundle exec rvw tests -f test/reviewer/setup_test.rb
 Write a failing test first, confirm the expected failure, make the minimum change, and rerun that
 focused file. Prefer the fixtures under `test/fixtures/` to factories or ad hoc configuration data.
 
+Test combinations, not one example, when a change decides between values that users write, such as settings,
+file names or characters, or when it depends on what ran before. Take each part's possible values, generate the
+combinations, and check what has to be true for all of them. For steps in any order, use numbered random sequences, so a
+failure can be repeated. When one of these tests can cover a bug, add the missing value to it in place of a new example:
+
+- `test/reviewer/command/string/shell_reading_test.rb`: characters in `env` and `flags`, read by a real shell.
+- `test/reviewer/combinations_cli_test.rb`: kinds of values for each setting, results of several tools, retries and
+  file names. A new setting goes in `ACCEPTED`.
+
+Test the smallest part that decides the answer. When that's a whole run, `test/support/quick_cli.rb` makes hundreds of
+them quick, and `test/support/cli_project.rb` runs the real executables for a few examples.
+
 Before committing, use the repository's configured review gate on the staged changes:
 
 ```console
