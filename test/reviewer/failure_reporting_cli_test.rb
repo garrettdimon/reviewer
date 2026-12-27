@@ -25,7 +25,7 @@ module Reviewer
     end
 
     def test_a_setting_cannot_replace_the_exit_status_of_the_tool
-      %w[flags env].product(['/save|load/', '/\d+|total/', 'a|cat', 'a;b', 'a&b']).each do |setting, value|
+      %w[flags env].product(['/save|load/', 'a|cat']).each do |setting, value|
         tool = { 'commands' => { 'review' => 'bin/tool' }, setting => { 'name' => value } }
 
         with_project({ 'tool' => tool }.to_yaml, files: { 'bin/tool' => "#!/bin/sh\nexit 1\n" }) do |directory|

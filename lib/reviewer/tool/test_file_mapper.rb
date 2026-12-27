@@ -5,9 +5,11 @@ module Reviewer
     # Maps source files to their corresponding test files based on framework conventions.
     class TestFileMapper
       FRAMEWORKS = {
-        minitest: { dir: 'test', suffix: '_test.rb', source_dirs: %w[app lib] },
-        rspec: { dir: 'spec', suffix: '_spec.rb', source_dirs: %w[app lib] }
+        minitest: { dir: 'test', suffix: '_test.rb' },
+        rspec: { dir: 'spec', suffix: '_spec.rb' }
       }.freeze
+
+      SOURCE_DIR = %r{\A(?:app|lib)/}
 
       # Creates a mapper for the specified test framework
       # @param framework [Symbol, String, nil] the test framework (:minitest or :rspec)
@@ -55,10 +57,8 @@ module Reviewer
         test = file.sub(/\.rb$/, config[:suffix])
         return [test] if test.start_with?(root)
 
-        [test.sub(source_dir, ''), test].uniq.map { |path| "#{root}#{path}" }
+        [test.sub(SOURCE_DIR, ''), test].map { |path| "#{root}#{path}" }
       end
-
-      def source_dir = %r{\A(?:#{config[:source_dirs].join('|')})/}
 
       def config
         FRAMEWORKS[@framework]
