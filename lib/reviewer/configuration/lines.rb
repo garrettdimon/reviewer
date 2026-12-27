@@ -10,7 +10,7 @@ module Reviewer
       #
       # @return [Lines]
       def initialize(text)
-        @root = (Psych.parse(text) || nil)&.root
+        @root = Psych.parse(text).root
       end
 
       # @param path [Array<String, Symbol>] the tool, then the setting and the group it's in
@@ -26,11 +26,19 @@ module Reviewer
         end
       end
 
+      # @param problems [Array<Problem>] problems, which are given the lines they don't have yet
+      #
+      # @return [Array<Problem>] the same ones, in the order of the file
+      def in_order(problems)
+        problems.each { |problem| problem.line ||= find(problem.path) }
+                .sort_by.with_index { |problem, index| [problem.line.to_i, index] }
+      end
+
       # Finds names used more than once in the same place. YAML only keeps the last one.
       #
       # @return [Array<Array(Array, Integer)>] the path and last line of each one
       def repeated(node = @root, path = [])
-        own_entries(node).group_by { |key, _value| key.to_ruby }.flat_map do |name, entries|
+        entries_in(node).group_by { |key, _value| key.to_ruby }.flat_map do |name, entries|
           key, value = entries.last
           here = [*path, name]
           (entries.size > 1 ? [[here, key.start_line + 1]] : []) + repeated(value, here)
@@ -45,18 +53,7 @@ module Reviewer
         entries_in(node).reverse.find { |key, _value| key.to_ruby == name }
       end
 
-      # Merged entries count as if they were written where the `<<` is
-      def entries_in(node)
-        pairs(node).flat_map { |key, value| merge?(key) ? merged(value) : [[key, value]] }
-      end
-
-      def merged(value)
-        value.is_a?(Psych::Nodes::Sequence) ? value.children.reverse.flat_map { |item| entries_in(item) } : entries_in(value)
-      end
-
-      def own_entries(node) = pairs(node).reject { |key, _value| merge?(key) }
-      def pairs(node) = node.is_a?(Psych::Nodes::Mapping) ? node.children.each_slice(2).to_a : []
-      def merge?(key) = key.is_a?(Psych::Nodes::Scalar) && key.value == '<<'
+      def entries_in(node) = node.is_a?(Psych::Nodes::Mapping) ? node.children.each_slice(2).to_a : []
     end
   end
 end

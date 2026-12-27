@@ -34,24 +34,15 @@ module Reviewer
 
       # @return [Array<Problem>] everything that's ignored, in the order of the file
       def to_a
-        (repeated + ignored).sort_by.with_index { |oversight, index| [oversight.line.to_i, index] }
+        lines.in_order(repeated + configuration.flat_map { |name, tool| unknown(name, tool) + unusable(name, tool) })
       end
 
       private
 
       attr_reader :configuration, :lines
 
-      def ignored
-        found = configuration.flat_map { |name, tool| unknown(name, tool) + unusable(name, tool) }
-        found.each { |oversight| oversight.line = lines.find(oversight.path) }
-      end
-
       def repeated
-        lines.repeated.map { |path, line| oversight(path, 'is in the file more than once. Only this one is used', line: line) }
-      end
-
-      def oversight(path, reason, line: nil)
-        Problem.new(path: path, line: line).tap { |problem| problem.description = "#{problem.subject} #{reason}" }
+        lines.repeated.map { |path, line| Problem.about(path, 'is in the file more than once. Only this one is used', line: line) }
       end
 
       def unknown(name, tool)
@@ -59,7 +50,7 @@ module Reviewer
           settings = group ? tool[group].to_h : tool
           settings.except(*known).map do |setting, value|
             advice = suggestion(name, group, setting, value)
-            oversight([name, *group, setting], ["isn't a setting, so it's ignored", advice].compact.join('. '))
+            Problem.about([name, *group, setting], ["isn't a setting, so it's ignored", advice].compact.join('. '))
           end
         end
       end
@@ -94,16 +85,16 @@ module Reviewer
 
       def unusable(name, tool)
         [
-          (oversight([name, :files, :map_to_tests], "isn't one Reviewer knows, so it's ignored. Use `minitest` or `rspec`") unless framework?(tool)),
+          (Problem.about([name, :files, :map_to_tests], "isn't one Reviewer knows, so it's ignored. Use `minitest` or `rspec`") unless framework?(tool)),
           summary_oversight(name, tool[:summary].to_h.values_at(:pattern, :label))
         ].compact
       end
 
       def summary_oversight(name, (pattern, label))
-        return oversight([name, :summary, :pattern], 'is ignored without a `label`') if pattern && !label
-        return oversight([name, :summary, :label], 'is ignored without a `pattern`') if label && !pattern
+        return Problem.about([name, :summary, :pattern], 'is ignored without a `label`') if pattern && !label
+        return Problem.about([name, :summary, :label], 'is ignored without a `pattern`') if label && !pattern
 
-        oversight([name, :summary, :pattern], "isn't a valid regular expression, so it's ignored") unless pattern?(pattern)
+        Problem.about([name, :summary, :pattern], "isn't a valid regular expression, so it's ignored") unless pattern?(pattern)
       end
 
       def framework?(tool)

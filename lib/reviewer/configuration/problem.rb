@@ -21,6 +21,9 @@ module Reviewer
         name.to_s.encode(Encoding::UTF_8, invalid: :replace, undef: :replace).scrub.delete("\0").split.join(' ')
       end
 
+      # @return [Problem] one whose description starts with the tool or setting
+      def self.about(path, reason, **) = new(path: path, description: "#{new(path: path).subject} #{reason}", **)
+
       # @return [String, nil] the tool it's about
       def tool = path.first && self.class.readable(path.first)
 

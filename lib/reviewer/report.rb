@@ -88,23 +88,15 @@ module Reviewer
       @duration = seconds
     end
 
-    # Records the requested paths that aren't files, so a passing run can't hide them. A tool can
-    # accept a folder, so one that was given to a tool is left out.
-    #
-    # @param paths [Array<String>] the paths that weren't files when the run started
-    # @return [Array<String>] the ones no tool was given
-    def record_not_files(paths)
-      @not_files = paths - results.flat_map { |result| result.files.to_a }
-    end
-
     # Records what the end of the run points out without changing its result
     #
-    # @param not_files [Array<String>] the requested paths that weren't files when the run started
+    # @param not_files [Array<String>] the requested paths that weren't files when the run started. A tool can accept a
+    #   folder, so one that was given to a tool is left out.
     # @param without_tests [Array<String>] the requested files that no tool has a test for
     # @param warnings [Array<Configuration::Problem>] what's ignored in the configuration
     # @return [void]
     def record_notices(not_files:, without_tests:, warnings:)
-      record_not_files(not_files)
+      @not_files = not_files - results.flat_map { |result| result.files.to_a }
       @without_tests = without_tests
       @warnings = warnings
     end

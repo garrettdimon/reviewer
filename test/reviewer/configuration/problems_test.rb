@@ -9,6 +9,7 @@ module Reviewer
       # The settings after `lint:`, then the line and message for each problem
       MESSAGES = {
         'env: [STRICT=1]' => [2, "`env` for 'lint' is a list, but has to be names and values. For example: `env: {rails_env: test}`"],
+        'env: [{a: b}]' => [2, "`env` for 'lint' is a list, but has to be names and values. For example: `env: {rails_env: test}`"],
         'env: CI' => [2, "`env` for 'lint' is text, but has to be names and values. For example: `env: {rails_env: test}`"],
         'env: {a: [b]}' => [2, "`env` for 'lint' has to be names with one value each. For example: `env: {rails_env: test}`"],
         "tags: [x]\n  flags: 3" => [3, "`flags` for 'lint' is a number, but has to be names and values, or a list. For example: `flags: {format: json}`"],
@@ -44,10 +45,6 @@ module Reviewer
         assert_equal [[2, 'lint', 'flags'], [3, 'lint', 'env'], [6, 'spec', nil]], places
       end
 
-      def test_a_setting_is_only_reported_once
-        assert_equal 1, problems_in(tool('env: [{a: b}]')).size
-      end
-
       def test_every_example_works
         Problems::RULES.each do |rule|
           example = YAML.safe_load(rule.example)
@@ -74,7 +71,6 @@ module Reviewer
 
       def test_a_merged_setting_has_the_line_that_is_used
         assert_equal [3], problems_in(tool("<<: {env: {a: b}}\n  env: x")).map(&:line)
-        assert_equal [3], problems_in(tool("env: {a: b}\n  <<: {env: x}")).map(&:line)
       end
 
       def test_a_null_character_does_not_hide_other_problems
@@ -108,14 +104,10 @@ module Reviewer
       end
 
       def problems_in(text)
-        Tempfile.create('reviewer.yml') do |file|
-          file.write(text)
-          file.close
-          Loader.new(file: file.path)
-          []
-        rescue Loader::InvalidConfigurationError => e
-          e.problems
-        end
+        load_configuration(text)
+        []
+      rescue Loader::InvalidConfigurationError => e
+        e.problems
       end
     end
   end

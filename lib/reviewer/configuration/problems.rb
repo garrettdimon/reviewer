@@ -69,20 +69,13 @@ module Reviewer
       def to_a
         return [not_tools] unless configuration.is_a?(Hash)
 
-        in_file_order(configuration.flat_map { |name, tool| tool_problems(name, tool) })
+        found = configuration.flat_map { |name, tool| tool_problems(name, tool) }
+        found.any? ? Lines.new(text).in_order(found) : found
       end
 
       private
 
       attr_reader :configuration, :text
-
-      def in_file_order(found)
-        return found if found.empty?
-
-        lines = Lines.new(text)
-        found.each { |problem| problem.line = lines.find(problem.path) }
-        found.sort_by.with_index { |problem, index| [problem.line.to_i, index] }
-      end
 
       def not_tools
         description = configuration ? "This is #{kind(configuration)}, not tools by name" : 'There are no tools in the file'
@@ -105,7 +98,7 @@ module Reviewer
       def null_characters(name, tool)
         paths = tool.select { |setting, value| null_character?([setting, value]) }.keys.map { |setting| [name, setting] }
         paths.unshift([name]) if null_character?(name)
-        paths.map { |path| Problem.new(path: path).tap { |problem| problem.description = "#{problem.subject} has a null character" } }
+        paths.map { |path| Problem.about(path, 'has a null character') }
       end
 
       def null_character?(value)
@@ -130,9 +123,7 @@ module Reviewer
       end
 
       def wrong_kind(path, value, needed, example)
-        Problem.new(path: path, example: example).tap do |problem|
-          problem.description = "#{problem.subject} #{verb(value, needed)} #{needed}"
-        end
+        Problem.about(path, "#{verb(value, needed)} #{needed}", example: example)
       end
 
       # Says what was found only when that explains the problem

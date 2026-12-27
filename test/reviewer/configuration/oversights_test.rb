@@ -91,13 +91,7 @@ module Reviewer
 
       def tool(setting) = "lint:\n  commands: {review: x}\n  #{setting}\n"
 
-      def warnings_in(text)
-        Tempfile.create('reviewer.yml') do |file|
-          file.write(text)
-          file.close
-          Loader.new(file: file.path).warnings.map { |warning| [warning.line, warning.message] }
-        end
-      end
+      def warnings_in(text) = load_configuration(text).warnings.map { |warning| [warning.line, warning.message] }
     end
   end
 end

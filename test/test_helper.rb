@@ -34,6 +34,14 @@ module Minitest
   class Test
     private
 
+    # Loads settings from text instead of a file
+    def load_configuration(text)
+      Tempfile.create('reviewer.yml') do |file|
+        File.binwrite(file.path, text)
+        Reviewer::Configuration::Loader.new(file: file.path)
+      end
+    end
+
     def default_context(arguments: Reviewer::Arguments.new([]), output: Reviewer::Output.new, history: Reviewer.history)
       Reviewer::Context.new(arguments: arguments, output: output, history: history)
     end
