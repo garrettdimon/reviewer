@@ -53,6 +53,17 @@ module Reviewer
       end
     end
 
+    def test_tools_with_the_same_settings_are_retried_separately
+      tool = "  commands: { review: bin/lint }\n  files: { pattern: '*.rb' }\n"
+
+      with_project("one:\n#{tool}two:\n#{tool}", files: { **FILES, 'b.rb' => 'broken' }) do |directory|
+        rvw(directory, 'one', '-f', 'b.rb')
+        rvw(directory, 'two', '-f', 'b.rb')
+
+        assert_equal(%w[one two], rvw(directory, 'failed', '--json').json['tools'].map { |result| result['tool'] })
+      end
+    end
+
     def test_both_steps_show_as_one_tool
       with_lint('a.rb' => 'broken named', 'b.rb' => 'broken') do |directory|
         rvw(directory)

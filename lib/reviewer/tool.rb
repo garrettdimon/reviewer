@@ -63,9 +63,11 @@ module Reviewer
     # Determines whether a tool has a specific command type configured
     # @param command_type [Symbol] one of the available command types defined in Command::TYPES
     #
-    # @return [Boolean] true if the command type is configured and not blank
+    # @return [String, false, nil] the command, which capabilities shows, or a falsy value if it's blank or
+    #   isn't configured
     def command?(command_type)
-      commands.key?(command_type) && commands[command_type]
+      command = commands.fetch(command_type, false)
+      command && command.strip.empty? ? false : command
     end
 
     # Determines if the tool can run a `install` command

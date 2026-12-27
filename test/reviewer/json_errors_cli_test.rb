@@ -60,6 +60,38 @@ module Reviewer
 
       with_project("tests:\n#{blank}  commands:\n    review: echo\n") do |directory|
         assert_equal 'passed', rvw(directory, '--json').json.dig('tools', 0, 'state')
+        assert_equal 'tests', rvw(directory, 'doctor', '--json').json.dig('configured_tools', 0, 'key')
+      end
+    end
+
+    FALSE_SETTINGS = <<~YAML
+      tests:
+        env: false
+        flags: false
+        commands: { review: echo, format: false, prepare: false, install: false }
+        files: { review: false, format: false, flag: false, separator: false, pattern: false, map_to_tests: false }
+        summary: { pattern: false, label: false }
+    YAML
+
+    # As in 1.2, where false turned an optional setting off
+    def test_false_leaves_a_setting_out
+      with_project(FALSE_SETTINGS, files: { 'a.rb' => '' }) do |directory|
+        assert_equal 'echo a.rb', rvw(directory, '-f', 'a.rb', '--json').json.dig('tools', 0, 'command')
+        assert_equal 'No tools support the requested format command', fmt(directory, '--json').json['message']
+      end
+    end
+
+    def test_capabilities_give_the_text_of_each_command
+      with_project(FALSE_SETTINGS) do |directory|
+        commands = rvw(directory, '--capabilities').json.dig('tools', 0, 'commands')
+
+        assert_equal({ 'review' => 'echo', 'format' => false }, commands)
+      end
+    end
+
+    def test_a_summary_label_can_be_a_number
+      with_project("tests:\n  commands: { review: echo ok }\n  summary: { pattern: ok, label: 1 }\n") do |directory|
+        assert_equal '1', rvw(directory, '--json').json.dig('tools', 0, 'detail_summary')
       end
     end
 
