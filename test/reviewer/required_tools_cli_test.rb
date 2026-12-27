@@ -48,7 +48,7 @@ module Reviewer
         assert_equal 3, run.exit_status
         assert_equal ['  Herb                  gem install herb', '  Optional'],
                      run.stdout.lines(chomp: true).grep(/^  (Herb|Optional)/)
-        assert_equal ['To retry: rvw herb', '✗ Herb is required but not installed, 1 passed, 1 missing'],
+        assert_equal ['To retry: rvw herb', '✗ Herb is required but not installed, 1 tool passed, 1 missing'],
                      without_time(run.stdout).lines(chomp: true).last(2)
       end
     end
@@ -57,11 +57,11 @@ module Reviewer
       {
         %w[herb] => [3, '✗ Herb is required but not installed'],
         %w[herb --raw] => [3, '✗ Herb is required but not installed'],
-        %w[--format summary] => [3, '✗ Herb is required but not installed, 1 passed, 1 missing'],
+        %w[--format summary] => [3, '✗ Herb is required but not installed, 1 tool passed, 1 missing'],
         %w[-f a.erb] => [3, '✗ Herb is required but not installed, 2 skipped'],
-        %w[-f a.rb] => [0, '✓ 1 passed, 2 skipped'],
+        %w[-f a.rb] => [0, '✓ 1 tool passed, 2 skipped'],
         %w[optional] => [0, '- No tools ran: 1 missing'],
-        %w[herb passing broken] => [1, '✗ Broken failed, 1 required tool missing, 1 passed'],
+        %w[herb passing broken] => [1, '✗ Broken failed, 1 required tool missing, 1 tool passed'],
         %w[herb optional broken] => [1, '✗ Broken failed, 1 required tool missing, 1 missing']
       }.each do |arguments, expected|
         with_project(CONFIG, files: FILES) do |directory|
