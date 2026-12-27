@@ -11,23 +11,36 @@ module Reviewer
 
     parallelize_me!
 
-    SETTINGS = %w[
-      skip_in_batch required name description tags links links.home links.install commands commands.install
-      commands.prepare commands.review commands.format commands.max_exit_status files files.review files.format
-      files.flag files.separator files.pattern files.map_to_tests env env.a flags flags.a summary summary.pattern
-      summary.label
-    ].freeze
-
     KINDS = [nil, true, 3, 1.5, '', 'true', [], ['a'], [['a']], [{ 'a' => 1 }], {}, { 'a' => 'b' }].freeze
+    MAPPINGS = [{}, { 'a' => 'b' }].freeze
+    SINGLE_VALUES = [nil, true, 3, 1.5, '', 'true'].freeze
+    TEXT = [nil, '', 'true'].freeze
+
+    # The kinds of values that each setting accepts. Anything else is refused.
+    ACCEPTED = {
+      %w[name description links links.home links.install summary.pattern summary.label] => KINDS,
+      %w[tags] => KINDS - MAPPINGS,
+      %w[env flags] => [nil, [], ['a'], *MAPPINGS],
+      %w[env.a flags.a] => SINGLE_VALUES,
+      %w[files summary] => [nil, *MAPPINGS],
+      %w[commands.install commands.prepare commands.format files.flag files.separator files.pattern files.map_to_tests] => TEXT,
+      %w[files.review files.format] => [nil, 'true'],
+      %w[commands.review] => ['true'],
+      %w[commands] => [],
+      %w[commands.max_exit_status] => [3, 1.5],
+      %w[required] => [true],
+      %w[skip_in_batch disabled] => [true, *TEXT]
+    }.freeze
 
     BACKTRACE = /\.rb:\d+:in /
 
-    # Each setting is either used or explained, whatever kind of value it has
-    SETTINGS.each do |setting|
-      define_method("test_any_kind_of_value_for_#{setting.tr('.', '_')}") do
-        KINDS.each do |value|
-          with_project(YAML.dump('tool' => tool_with(setting, value)), files: { 'a.rb' => '' }) do |directory|
-            assert_used_or_explained directory, "#{setting}: #{value.inspect}"
+    ACCEPTED.each do |settings, accepted|
+      settings.each do |setting|
+        define_method("test_each_kind_of_value_for_#{setting.tr('.', '_')}") do
+          KINDS.each do |value|
+            with_project(YAML.dump('tool' => tool_with(setting, value)), files: { 'a.rb' => '' }) do |directory|
+              assert_used_or_explained directory, accepted.include?(value) ? 0 : 2, "#{setting}: #{value.inspect}"
+            end
           end
         end
       end
@@ -158,11 +171,12 @@ module Reviewer
       tool
     end
 
-    def assert_used_or_explained(directory, setting)
+    # Without a backtrace, and with a report when JSON was asked for
+    def assert_used_or_explained(directory, exit_status, setting)
       [%w[-f a.rb --json], %w[-f a.rb], %w[--capabilities]].each do |arguments|
         run = rvw(directory, *arguments)
 
-        assert_includes 0..2, run.exit_status, setting
+        assert_equal exit_status, run.exit_status, setting
         refute_match BACKTRACE, run.stdout + run.stderr, setting
         assert_kind_of Hash, run.json, setting unless arguments == %w[-f a.rb]
       end
@@ -170,13 +184,18 @@ module Reviewer
 
     def assert_result(names)
       ran = names.take(names.index('fails')&.next || names.size)
-      expected = [expected_exit_status(ran), (ran & PASSING).size]
+      exit_status = expected_exit_status(ran)
+      passed = (ran & PASSING).size
 
       with_project(YAML.dump(names.to_h { |name| [name, TOOLS[name]] })) do |directory|
-        run = rvw(directory, '--json')
-        assert_equal expected, [run.exit_status, run.json.dig('summary', 'passed')], names.inspect
-        assert_last_lines directory, [expected.first, expected_mark(*expected)], names
+        assert_json directory, exit_status, passed, names
+        assert_last_lines directory, [exit_status, expected_mark(exit_status, passed)], names
       end
+    end
+
+    def assert_json(directory, exit_status, passed, names)
+      run = rvw(directory, '--json')
+      assert_equal [exit_status, passed], [run.exit_status, run.json.dig('summary', 'passed')], names.inspect
     end
 
     def expected_exit_status(ran)

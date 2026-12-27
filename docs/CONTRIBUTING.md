@@ -46,6 +46,7 @@ file names or characters, or when it depends on what ran before. Take each part'
 combinations, and check what has to be true for all of them. When one of these tests can cover a bug, add the missing
 value to it in place of a new example:
 
+- `test/reviewer/command/string/shell_reading_test.rb`: characters in `env` and `flags`, read by a real shell.
 - `test/reviewer/combinations_cli_test.rb`: kinds of values for each setting, results of several tools, retries and
   file names.
 
