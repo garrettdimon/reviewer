@@ -41,7 +41,7 @@ module Reviewer
         end
 
         def test_a_value_with_shell_operators_is_kept_whole
-          ['/save|load$/', 'a;b', 'a&b', 'a>b', 'a(b)', "a\tb", '#slow'].each do |value|
+          ['/save|load$/', 'a;b', 'a&b', 'a>b', 'a(b)', "a\tb", '#slow', '/\d+|total/', '\(a|b\)', '${A}|b'].each do |value|
             env = Reviewer::Command::String::Env.new({ opts: value })
 
             assert_equal "OPTS='#{value}'", env.to_s
@@ -57,7 +57,7 @@ module Reviewer
         end
 
         def test_a_value_that_uses_shell_syntax_is_left_alone
-          ['$HOME', '~/reports', '*.rb', "'a|b'", '"a|b"', 'a\|b', '$(date;id)', '${A}|b', "$'it\\'s'", %q("${A:-"it's"}")].each do |value|
+          ['$HOME', '~/reports', '*.rb', "'a|b'", '"a|b"', 'a\|b', '$(date;id)', %q('a\'), '$((1<2))', "$'it\\'s'", %q("${A:-"it's"}")].each do |value|
             env = Reviewer::Command::String::Env.new({ opts: value })
 
             assert_equal "OPTS=#{value}", env.to_s
