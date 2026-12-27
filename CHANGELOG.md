@@ -12,6 +12,8 @@ Check these first:
   and the tools after it don't run. Add the gem to your bundle, or set `skip_in_batch: true`.
 - **ESLint, Stylelint or Biome settings written by `rvw init`:** add the `files:` commands from the guide. Without
   them, `fmt -f app.js` changes every file in the project.
+- **A `.reviewer_history.yml` written by 1.2.0:** delete it and run your usual review. Otherwise the first `rvw failed`
+  can check the whole project, and the first `fmt failed` can format it.
 - **Scripts that use exit statuses:** an invalid `.reviewer.yml`, a missing one with `--json`, `-t` without a tag, and
   Git errors now exit 2.
 - **Scripts that read text output:** the last lines changed. JSON has new fields, and none were removed.

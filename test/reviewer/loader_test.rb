@@ -66,6 +66,15 @@ module Reviewer
         end
       end
 
+      # Only `flags` can also be a list, so only its message offers one
+      def test_env_and_flags_say_what_they_accept
+        assert_invalid_setting 'env', 'a mapping', 'env' => 'CI'
+        assert_invalid_setting 'env', 'a mapping of single values', 'env' => { 'only' => %w[a b] }
+        assert_invalid_setting 'env', 'a mapping of variable names, such as `rails_env`,', 'env' => { 'my-option' => 'x' }
+        assert_invalid_setting 'flags', 'a mapping or a list', 'flags' => 'verbose'
+        assert_invalid_setting 'flags', 'a mapping or a list of single values', 'flags' => { 'only' => %w[a b] }
+      end
+
       # The first file would be run in place of a blank command
       def test_file_commands_must_be_commands
         { review: ' ', format: ['x'] }.each do |setting, value|
@@ -83,7 +92,7 @@ module Reviewer
           file.close
 
           error = assert_raises(Loader::InvalidConfigurationError, setting) { Loader.new(file: file.path) }
-          assert_includes error.message, "'lint' has a '#{setting}' setting that isn't #{expected}"
+          assert_includes error.message, "The '#{setting}' setting for 'lint' isn't #{expected} in"
         end
       end
     end

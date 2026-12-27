@@ -106,16 +106,15 @@ module Reviewer
 
       def validate_settings
         SETTING_TYPES.each do |setting, types|
-          require_setting(setting, 'a mapping') { |tool| types.include?(tool[setting].class) }
+          require_setting(setting, setting == :flags ? 'a mapping or a list' : 'a mapping') { |tool| types.include?(tool[setting].class) }
         end
         require_setting(:tags, 'a list') { |tool| !tool[:tags].is_a?(Hash) }
         require_setting(:max_exit_status, 'a number') { |tool| max_exit_status(tool).is_a?(Numeric) }
       end
 
       def validate_single_values
-        %i[env flags].each do |setting|
-          require_setting(setting, 'a mapping of single values') { |tool| !nested?(tool[setting]) }
-        end
+        require_setting(:env, 'a mapping of single values') { |tool| !nested?(tool[:env]) }
+        require_setting(:flags, 'a mapping or a list of single values') { |tool| !nested?(tool[:flags]) }
         require_setting(:env, 'a mapping of variable names, such as `rails_env`,') { |tool| variable_names?(tool[:env]) }
       end
 
@@ -144,7 +143,7 @@ module Reviewer
         invalid = configuration.find { |_key, tool| !yield(tool) }
         return unless invalid
 
-        raise InvalidConfigurationError, "'#{invalid[0]}' has a '#{setting}' setting that isn't #{expected} in `#{file}`"
+        raise InvalidConfigurationError, "The '#{setting}' setting for '#{invalid[0]}' isn't #{expected} in `#{file}`"
       end
 
       def switch?(value) = !Tool::Settings.switch(value).nil?
