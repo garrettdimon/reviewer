@@ -54,7 +54,7 @@ module Reviewer
         return [] unless file.end_with?('.rb')
 
         root = "#{config[:dir]}/"
-        test = file.sub(/\.rb$/, config[:suffix])
+        test = file.sub(/\.rb\z/, config[:suffix])
         return [test] if test.start_with?(root)
 
         [test.sub(SOURCE_DIR, ''), test].map { |path| "#{root}#{path}" }

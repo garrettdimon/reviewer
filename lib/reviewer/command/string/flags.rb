@@ -39,7 +39,7 @@ module Reviewer
         def flag(key, value)
           dash = key.to_s.size == 1 ? '-' : '--'
 
-          value = quote(value) if needs_quotes?(value)
+          value = needs_quotes?(value) ? quote(value) : value.to_s.strip
 
           "#{dash}#{key} #{value}".strip
         end

@@ -20,9 +20,14 @@ module Reviewer
         end
 
         def test_a_value_that_uses_shell_syntax_is_left_alone
-          ['$HOME', '~/reports', '*.rb', "'a|b'", '"a|b"', 'a\|b', '$(date;id)', %q('a\'), '$((1<2))', "${A:-'}'}", '$(id;")")', "$'it\\'s'", %q("${A:-"it's"}")].each do |value|
+          ['$HOME', '~/reports', '*.rb', "'a|b'", '"a|b"', 'a\|b', '$(date;id)', %q('a\'), '$((1<2))', '`\`pwd\`/bin/version`', "${A:-'}'}", '$(id;")")', "$'it\\'s'", %q("${A:-"it's"}")].each do |value|
             assert_built_with value, value
           end
+        end
+
+        # YAML can add line breaks around a value, and the shell would end the command at one
+        def test_line_breaks_around_a_value_are_dropped
+          assert_built_with 'fast', "\nfast\n"
         end
 
         private
