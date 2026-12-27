@@ -234,6 +234,7 @@ Usage errors identify the problem in `error.code`:
 | `missing_tags` | An empty or missing `-t`/`--tags` value |
 | `missing_base` | `branched` can't compare against `origin/HEAD` |
 | `git_error` | Git can't list the files for `staged`, `unstaged`, `modified`, or `untracked` |
+| `history_error` | `failed` can't read or save `.reviewer_history.yml`, so a failure could be missing from it |
 | `invalid_option` | An option Reviewer doesn't have |
 | `missing_configuration` | No `.reviewer.yml` in the current directory |
 | `invalid_configuration` | A `.reviewer.yml` that can't be read, a tool without a `review` command, or a setting of the wrong kind, such as `files` that isn't a mapping |
@@ -270,6 +271,16 @@ Repeated `-f` options and Git selectors compose. For review and format execution
 any tool. Informational `--help` and `--version` requests, plus the `init` and `doctor` control
 commands, exit before file-scope validation. A valid Git selector that finds no files is instead a
 successful no-op because the selector itself was complete.
+
+## The history file
+
+Reviewer keeps `.reviewer_history.yml` beside `.reviewer.yml`. It holds what `failed` retries, the seed of
+the last failure, recent timings, and when each `prepare` command last ran. It belongs to one checkout, so
+add it to `.gitignore`. To start over, delete it.
+
+When Reviewer can't read or save the file, a run still finishes with its own result and warns on standard
+error. `rvw failed` and `fmt failed` exit 2 instead, before any tool runs, because a failure could be
+missing from the file.
 
 ## Exit statuses
 

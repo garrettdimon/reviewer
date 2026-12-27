@@ -23,8 +23,12 @@ failure, the tools after it don't run.
   includes running outside a repository, and `modified` before the first commit.
 - **A tool already has a `required` key:** it's now a setting, and must be `true` or `false`. Reviewer
   used to ignore it.
+- **`.reviewer_history.yml` can't be read or saved:** `rvw failed` and `fmt failed` now exit 2. The error says how
+  to fix it.
 - **Files were skipped by mistake:** a pattern such as `*.{js,ts}`, a path such as `./lib/user.rb` with
   `map_to_tests`, and Git selectors in a subfolder now reach the files they should, so those checks can fail.
+- **Your Gemfile keeps `pstore` at 0.2:** Reviewer now needs pstore 0.3, and `bundle update reviewer` updates both.
+  With that limit, Bundler stays on Reviewer 1.2.0 without an error, so raise the limit first.
 - **A tool asks a question or stops at a breakpoint:** it now gets no answer and ends. Running one tool used to
   hang there. Run it with its own command when you need to type, and remove `debugger` lines first: without
   input, Ruby's debugger can end a script early with exit status 0, which counts as a pass. `npx` installs a
@@ -87,6 +91,10 @@ Also check anything that reads Reviewer's output:
 - The ESLint, Stylelint and Biome settings from `rvw init` review and format only the files you ask for.
 - When Git can't list the files, the run stops before any tool starts, and shows Git's own advice when
   Git doesn't trust the repository.
+- `.reviewer_history.yml` accepts only plain values on every Ruby version. One that holds anything else is
+  reported as unreadable.
+- A save that's cut short, such as by a full disk, no longer mixes old and new results in
+  `.reviewer_history.yml`.
 - With `map_to_tests`, a source file typed as `./lib/user.rb` or with its full path maps to its test. It used
   to be skipped, so the run could pass without checking anything. Path patterns also match when the project is
   reached through a symbolic link.
@@ -120,6 +128,8 @@ Also check anything that reads Reviewer's output:
   exits 2. For several patterns, use braces, such as `*.{js,ts}`.
 - A blank `files.review` or `files.format` is explained and exits 2. The requested file itself used to be run as
   the command.
+- A `.reviewer_history.yml` that can't be read or saved no longer stops a run. The run keeps its result and
+  warns, and only `rvw failed` and `fmt failed` stop, because a failure could be missing from it.
 
 **Missing output**
 
