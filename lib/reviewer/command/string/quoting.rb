@@ -6,8 +6,9 @@ module Reviewer
       # Keeps a setting's value together when a shell would otherwise split it, or read part of it as
       # another command. Other values are left as they are, so one can still use the shell's own syntax.
       module Quoting
-        # What a shell already keeps together: an escaped character, quotes, or a variable
-        KEPT_TOGETHER = /\\.|\$'(?:\\.|[^'\\])*+'|'[^']*'|"(?:\\.|[^"\\])*+"|\$\{\w+\}/m
+        # What a shell already keeps together: an escaped character, quotes, or a variable. A letter, or anything
+        # else that never needs escaping, isn't escaped by a backslash, so the one in `\d` is part of the value.
+        KEPT_TOGETHER = %r{\\[^\w.,:+/@-]|\$'(?:\\.|[^'\\])*+'|'[^']*'|"(?:\\.|[^"\\])*+"|\$\{\w+\}}m
 
         # What ends a word in a shell, or takes in whatever comes next
         BREAKS_WORD = /[|&;<>()\t\n'"\\]/
@@ -20,9 +21,13 @@ module Reviewer
 
         def needs_quotes?(value)
           return false unless value.is_a?(::String)
-          return true if value.include?(' ')
 
-          !value.match?(SHELL_EXPANSION) && value.strip.gsub(KEPT_TOGETHER, '_').match?(BREAKS_WORD)
+          value.include?(' ') || breaks_word?(value)
+        end
+
+        # Whether anything other than a space would split the text
+        def breaks_word?(text)
+          !text.match?(SHELL_EXPANSION) && text.strip.gsub(KEPT_TOGETHER, '_').match?(BREAKS_WORD)
         end
 
         # Ends the quotes for each apostrophe, since a shell has no other way to keep one inside them

@@ -48,7 +48,7 @@ Check these first:
   change the exit status.
 - **`env` and `flags` values:** one with both a space and an apostrophe, or with a character such as `|`, `;` or `&`,
   reaches the tool as written. It used to break the command, which could pass or report the tool as not installed. This
-  includes `flags` written as a list.
+  includes `flags` written as a list. The backslash in a value such as `/test_\d+/` is no longer lost.
 - **Tool selection:** tools run in the order they have in `.reviewer.yml`, also when names and tags are combined.
   `skip_in_batch: "false"`, with quotes, no longer turns a tool off, and neither do `"no"`, `"off"`, `n` and `0`.
 - **Output:** a failure no longer clears the terminal. Errors from Rake, from missing tools and in `--format summary`

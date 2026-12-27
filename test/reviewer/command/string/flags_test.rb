@@ -37,7 +37,9 @@ module Reviewer
         def test_a_listed_flag_keeps_how_it_was_written
           {
             'color' => '--color', 'q' => '-q', 'n 5' => '--n 5', 'seed 13' => '--seed 13', 'seed 13 --verbose' => '--seed 13 --verbose',
-            'name=a' => '--name=a', 'name="a b"' => '--name="a b"', 'name="a|b" --verbose' => '--name="a|b" --verbose'
+            'name=a' => '--name=a', 'name="a b"' => '--name="a b"', 'name="a|b" --verbose' => '--name="a|b" --verbose',
+            'name=a\ b' => '--name=a\ b',
+            '$(cat flags)' => '--$(cat flags)', '`cat flags`' => '--`cat flags`'
           }.each { |item, flag| assert_equal flag, Reviewer::Command::String::Flags.new([item]).to_s }
         end
 
@@ -47,6 +49,36 @@ module Reviewer
             command = Reviewer::Command::String::Flags.new([item]).to_s
 
             assert_equal words.join("\n"), `printf '%s\n' #{command}`.chomp, item
+          end
+        end
+
+        def test_a_listed_flag_can_have_quotes_around_all_of_it
+          { '"name=a b"' => ['--name=a b'], "'name=a b'" => ['--name=a b'], '"name a #b"' => ['--name a #b'],
+            "W'a b'" => ['--Wa b'], '"name=a b" --verbose' => ['--name=a b', '--verbose'] }.each do |item, words|
+            flags = Reviewer::Command::String::Flags.new([item]).to_s
+
+            assert_equal "--#{item}", flags
+            assert_equal words, Shellwords.split(flags)
+          end
+        end
+
+        def test_a_flag_without_a_value_is_one_word
+          ['a|cat', 'a;true', 'a|cat b', 'a;b=c', "it's"].each do |item|
+            assert_equal ["--#{item}"], Shellwords.split(Reviewer::Command::String::Flags.new([item]).to_s)
+          end
+          assert_equal "--'a|cat'", Reviewer::Command::String::Flags.new({ 'a|cat': nil }).to_s
+        end
+
+        def test_a_backslash_that_escapes_nothing_is_kept
+          ['/test_\d+/', '/user\.rb/', '%h\n', 'C:\tools'].each do |value|
+            assert_equal ['--name', value], Shellwords.split(Reviewer::Command::String::Flags.new({ name: value }).to_s)
+            assert_equal ["--name=#{value}"], Shellwords.split(Reviewer::Command::String::Flags.new(["name=#{value}"]).to_s)
+          end
+        end
+
+        def test_a_backslash_still_escapes_what_a_shell_would_read
+          ['a\|b', 'a\*b', '\$HOME', '"/\d/"'].each do |value|
+            assert_equal "--name #{value}", Reviewer::Command::String::Flags.new({ name: value }).to_s
           end
         end
 
