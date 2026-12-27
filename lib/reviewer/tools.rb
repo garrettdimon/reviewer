@@ -67,18 +67,18 @@ module Reviewer
     # (enabled/disabled), and any other relevant details that should influence whether a specific
     # tool should be run as part of the current batch being executed.
     #
-    # @return [Array<Tool>] the full collection of should-be-used-for-this-run tools
+    # @return [Array<Tool>] the full collection of should-be-used-for-this-run tools, in the configured order
     def current
       return enabled unless subset? || failed_keyword?
 
-      (specified + tagged + failed).uniq
+      all.select { |tool| named?(tool) || tagged?(tool) || retried?(tool) }
     end
 
     # Returns tools with a failure that hasn't passed since
     #
     # @return [Array<Tool>] tools with a recorded failure
     def failed_from_history
-      all.select { |tool| tool.failure_record.failed? }
+      all.select { |tool| failed?(tool) }
     end
 
     private
@@ -90,18 +90,14 @@ module Reviewer
     # @return [Boolean] true if any tool names or tags are provided via the command line
     def subset? = tool_names.any? || tags.any?
 
-    def failed
-      return [] unless failed_keyword?
-
-      failed_from_history
-    end
-
     def failed_keyword? = @arguments&.keywords&.failed? || false
 
     def configured = @configured ||= Configuration::Loader.configuration(file: @config_file)
     def tags = Array(@tags || matching_tags)
     def tool_names = Array(@tool_names || matching_tool_names)
     def tagged?(tool) = tool.matches_tags?(tags)
+    def failed?(tool) = tool.failure_record.failed?
+    def retried?(tool) = failed_keyword? && failed?(tool)
     def named?(tool) = tool_names.map(&:to_s).include?(tool.key.to_s)
 
     def matching_tool_names

@@ -42,7 +42,7 @@ module Reviewer
       end
 
       def configured_files(tool)
-        tool.settings.config.fetch(:files, {}).slice(
+        (tool.settings.config[:files] || {}).slice(
           :review, :format, :pattern, :flag, :separator, :map_to_tests
         ).compact
       end

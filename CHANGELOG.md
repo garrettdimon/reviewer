@@ -100,6 +100,9 @@ Also check anything that reads Reviewer's output:
   Git doesn't trust the repository.
 - `rvw failed` passes only once everything that failed has passed. It used to check only the files named in the
   output, and to forget a failure when any later run of the tool passed.
+- `rvw failed` reruns every tool that failed, including tools with identical settings. It used to run only one of
+  those.
+- Tools always run in the order they have in `.reviewer.yml`. Named tools used to run before tagged ones.
 - After a review limited with `-f` fails, `rvw failed` and `fmt failed` stay within those files. When the output
   named none, as with a Minitest failure, both used to cover the whole project.
 - When two runs overlap, one that began earlier and passes last no longer clears the newer run's failure.
@@ -143,6 +146,10 @@ Also check anything that reads Reviewer's output:
 - Stopping a run with Ctrl-C no longer prints a backtrace. It ends with `Interrupted` and exit status 130.
 - A `flag`, `separator` or `pattern` under `files` that isn't text, such as a list of patterns, is explained and
   exits 2. For several patterns, use braces, such as `*.{js,ts}`.
+- The same goes for a `format`, `prepare` or `install` command, `files.map_to_tests` and `summary.label` that
+  isn't text.
+- `rvw doctor` works when a tool's `files` setting is blank.
+- A blank `format` or `prepare` command counts as none. `fmt -f` used to run the requested file itself.
 - A blank `files.review` or `files.format` is explained and exits 2. The requested file itself used to be run as
   the command.
 - A `.reviewer_history.yml` that can't be read or saved no longer stops a run. The run keeps its result and

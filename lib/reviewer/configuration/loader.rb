@@ -23,8 +23,12 @@ module Reviewer
         summary: [Hash, NilClass]
       }.freeze
 
-      # Settings under `files` that have to be text
-      FILE_SETTINGS = %i[flag separator pattern].freeze
+      # Settings that have to be text, by the setting they're under
+      TEXT_SETTINGS = {
+        files: %i[flag separator pattern map_to_tests],
+        commands: %i[format prepare install],
+        summary: %i[label]
+      }.freeze
 
       # Commands under `files` that replace the main ones when files are requested
       FILE_COMMANDS = %i[review format].freeze
@@ -69,7 +73,8 @@ module Reviewer
         raise InvalidConfigurationError, "Tools configuration file (#{file}) commands must contain mappings" unless command_mappings?
 
         validate_settings
-        validate_file_settings
+        validate_text_settings
+        validate_file_commands
         require_review_commands
       end
 
@@ -82,10 +87,15 @@ module Reviewer
         require_setting(:required, 'true or false') { |tool| [true, false].include?(tool.fetch(:required, false)) }
       end
 
-      def validate_file_settings
-        FILE_SETTINGS.each do |setting|
-          require_setting("files.#{setting}", 'text') { |tool| [::String, NilClass].include?(tool.dig(:files, setting).class) }
+      def validate_text_settings
+        TEXT_SETTINGS.each do |group, settings|
+          settings.each do |setting|
+            require_setting("#{group}.#{setting}", 'text') { |tool| [::String, NilClass].include?(tool.dig(group, setting).class) }
+          end
         end
+      end
+
+      def validate_file_commands
         FILE_COMMANDS.each do |setting|
           require_setting("files.#{setting}", 'a command') { |tool| tool.dig(:files, setting).nil? || command?(tool.dig(:files, setting)) }
         end

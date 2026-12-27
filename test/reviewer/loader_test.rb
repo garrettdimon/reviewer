@@ -79,6 +79,24 @@ module Reviewer
         end
       end
 
+      def test_other_settings_must_be_text
+        {
+          'commands.format' => { 'commands' => { 'format' => true } },
+          'commands.prepare' => { 'commands' => { 'prepare' => ['x'] } },
+          'commands.install' => { 'commands' => { 'install' => 1 } },
+          'files.map_to_tests' => { 'files' => { 'map_to_tests' => true } },
+          'summary.label' => { 'summary' => { 'pattern' => 'x', 'label' => 1 } }
+        }.each do |setting, tool|
+          Tempfile.create('reviewer.yml') do |file|
+            file.write({ 'lint' => tool.merge('commands' => { 'review' => 'x', **tool.fetch('commands', {}) }) }.to_yaml)
+            file.close
+
+            error = assert_raises(Loader::InvalidConfigurationError, setting) { Loader.new(file: file.path) }
+            assert_match(/'lint' has a '#{setting}' setting that isn't text/, error.message)
+          end
+        end
+      end
+
       private
 
       def config_file = Reviewer.configuration.file

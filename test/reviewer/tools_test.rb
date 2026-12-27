@@ -66,6 +66,12 @@ module Reviewer
       assert_equal 'Tagged', @tools.current.first.name
     end
 
+    def test_current_keeps_the_configured_order
+      @tools = Tools.new(tags: %w[tagged], tool_names: %w[file_pattern_tool], config_file: config_file)
+
+      assert_equal %i[tagged file_pattern_tool], @tools.current.map(&:key)
+    end
+
     def test_all_uses_injected_history
       history = Reviewer.history
       history.set(:enabled_tool, :last_status, :failed)

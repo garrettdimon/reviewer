@@ -23,6 +23,18 @@ module Reviewer
           pattern: '*.rb'
     YAML
 
+    # The requested file itself would be run in place of the command
+    def test_a_blank_format_command_is_no_command
+      config = "lint:\n  commands: { review: echo, format: ' ' }\n  files: {}\n"
+
+      with_project(config, files: { 'bin/demo' => "#!/bin/sh\ntouch ran\n" }) do |directory|
+        [%w[-f bin/demo], []].each do |arguments|
+          assert_equal 'No tools support the requested format command', fmt(directory, *arguments, '--json').json['message']
+        end
+        refute_path_exists File.join(directory, 'ran')
+      end
+    end
+
     def test_nothing_to_retry_before_the_first_run
       with_project(CONFIG) { |directory| assert_ends_early 'No previous run found', directory, 'failed' }
     end

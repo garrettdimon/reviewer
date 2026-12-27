@@ -60,6 +60,7 @@ module Reviewer
 
       with_project("tests:\n#{blank}  commands:\n    review: echo\n") do |directory|
         assert_equal 'passed', rvw(directory, '--json').json.dig('tools', 0, 'state')
+        assert_equal 'tests', rvw(directory, 'doctor', '--json').json.dig('configured_tools', 0, 'key')
       end
     end
 
