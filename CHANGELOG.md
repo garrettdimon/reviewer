@@ -1,188 +1,54 @@
 ## [Unreleased]
 
+This release fixes cases where Reviewer reported a failed, skipped or incomplete check as a pass.
+
 ### Upgrade notes
 
-Some runs that used to pass will now fail. The problem was already there, but Reviewer hid it. As with any
-failure, the tools after it don't run.
+Some runs that passed with 1.2.0 will now fail. The
+[upgrade guide](https://github.com/garrettdimon/reviewer/blob/main/docs/upgrading.md) lists every case and what to do.
+Check these first:
 
-- **A tool fails without printing anything:** a text run of several tools now exits 1. Reviewer used to
-  run the tool again and keep the second result. Add `--raw` to see anything it only prints to a
-  terminal.
-- **A gem is installed but isn't in your bundle:** its tool now fails in every kind of run, as it
-  already did when running one tool in the terminal. Add the gem to your bundle, enable its group, or
-  set `skip_in_batch: true` to run the tool only when you name it. If the tool's `max_exit_status` is 1
-  or more, it passes, because RubyGems exits 1 for this error.
-- **A tool's `prepare` command isn't allowed to start:** the tool now fails without running its review.
-  Reviewer could ignore this and run the review anyway. Make the script executable.
-- **`.reviewer.yml` is invalid, or is missing when you use `--json`:** Reviewer now exits 2. A
-  missing file used to exit 0. So could an invalid one, such as when a tool's `review` command was blank
-  or the mistake was in a tool that didn't run.
-- **`-t` is given without a tag:** Reviewer now exits 2. It used to ignore the `-t`, so `rvw -t` ran every tool.
-- **Git can't list your files:** `staged`, `unstaged`, `modified` and `untracked` now exit 2 before any
-  tool runs. Reviewer used to continue with whatever files were left, or review nothing and exit 0. This
-  includes running outside a repository, and `modified` before the first commit.
-- **A tool already has a `required` key:** it's now a setting, and must be `true` or `false`. Reviewer
-  used to ignore it.
-- **`.reviewer_history.yml` can't be read or saved:** `rvw failed` and `fmt failed` now exit 2. The error says how
-  to fix it.
-- **`rvw failed` passed while something else was still failing:** it now checks everything that failed, so it can
-  exit 1 where it used to exit 0, and a retry that passes can take longer.
-- **Files were skipped by mistake:** a pattern such as `*.{js,ts}`, a path such as `./lib/user.rb` with
-  `map_to_tests`, and Git selectors in a subfolder now reach the files they should, so those checks can fail.
-- **You have a `.reviewer_history.yml` from an earlier version:** it doesn't say which files each review checked, so
-  the first `rvw failed` can check the whole project, and the first `fmt failed` can format it. Delete the file
-  and run `rvw` first to avoid that.
-- **Your Gemfile keeps `pstore` at 0.2:** Reviewer now needs pstore 0.3, and `bundle update reviewer` updates both.
-  With that limit, Bundler stays on Reviewer 1.2.0 without an error, so raise the limit first.
-- **A tool asks a question or stops at a breakpoint:** it now gets no answer and ends. Running one tool used to
-  hang there. Run it with its own command when you need to type, and remove `debugger` lines first: without
-  input, Ruby's debugger can end a script early with exit status 0, which counts as a pass. `npx` installs a
-  missing package without asking, as it already did when running several tools; use `npx --no-install` to
-  prevent that.
-
-Settings that `rvw init` wrote for ESLint, Stylelint or Biome need an edit, because `fmt -f app.js` changed
-every file in the project and not only `app.js`. Add the tool's two lines under its `files:` in
-`.reviewer.yml`, with the package runner you use:
-
-```yaml
-eslint:
-  files:
-    review: npx eslint
-    format: npx eslint --fix
-stylelint:
-  files:
-    review: npx stylelint
-    format: npx stylelint --fix
-biome:
-  files:
-    review: npx @biomejs/biome check
-    format: npx @biomejs/biome check --fix
-```
-
-Also check anything that reads Reviewer's output:
-
-- **Review JSON has new fields.** Nothing was removed or renamed, and `schema_version` is still 1.
-- **Text output ends differently.** Scripts that search it for `All passed`, `seconds`,
-  `Skipped (no matching files)`, `stopped after failure` or `not_run` need updating, or can use `--json`.
+- **A gem that's installed but isn't in your bundle:** its tool was skipped in a run of several tools. It now fails,
+  and the tools after it don't run. Add the gem to your bundle, or set `skip_in_batch: true`.
+- **ESLint, Stylelint or Biome settings written by `rvw init`:** add the `files:` commands from the guide. Without
+  them, `fmt -f app.js` changes every file in the project.
+- **Scripts that use exit statuses:** an invalid `.reviewer.yml`, a missing one with `--json`, `-t` without a tag, and
+  Git errors now exit 2.
+- **Scripts that read text output:** the last lines changed. JSON has new fields, and none were removed.
+- **Tools that ask questions or stop at a breakpoint:** they get no input when run through Reviewer.
+- **`pstore` limited to 0.2 in your Gemfile:** raise it to 0.3. Otherwise Bundler stays on Reviewer 1.2.0.
 
 ### Added
 
-- **Required tools:** with `required: true`, a run fails when that tool is selected but isn't installed.
-  The other tools still run, and the exit status is 3 unless one of them fails. It's off by default. A
-  gem that's installed but isn't in your bundle doesn't count as not installed; see the upgrade notes.
-- **A result at the end of every text run:** such as `✓ 1 passed, 3 skipped (0.1s)`, after an
-  explanation of any tools that didn't run. `✓` appears only when a tool ran. When tools were skipped because
-  they check the whole project, `rvw` shows the command to run them.
-- **More detail in review JSON:** each tool gets a `reason` when it didn't run, the `files` its command
-  was given, and how to `install` it when it's missing. The report's `request` has the selectors and
-  files that were asked for.
-- **Help with file paths:** when an existing file is given without `-f`, the error shows the command that
-  was meant, in text and in the JSON error's `hint`. `--capabilities` says which tools accept files,
-  with `accepts_files`.
-- **Paths that aren't files are named:** when a path given with `-f` is mistyped, deleted, a folder no tool was
-  given, or has a line number such as `test/a_test.rb:10`, the run says `Not a file:` before its result, and JSON
-  lists it in the request's `not_files`. The other files are still checked, and the exit status doesn't change. Such a
-  path used to be ignored without a word.
-- **Required tools are marked:** `rvw doctor` says which tools are `required`, and its JSON and `--capabilities`
-  include `required` for every tool.
-- **A guide for CI and coding agents:** how to keep Reviewer's exit status, what a passing run doesn't
-  prove, and a script that fails unless specific checks passed.
+- `required: true` for a tool: the run exits 3 when that tool isn't installed, or 1 when another tool fails.
+- A result line at the end of every text run, such as `✓ 1 passed, 3 skipped (0.1s)`, after the reason each tool
+  didn't run.
+- In JSON, each tool's `reason` for not running, the `files` its command was given, and how to `install` it. The
+  report's `request` repeats what was asked for.
+- `Not a file:` for a `-f` path that is mistyped, deleted or has a line number, with `not_files` in JSON. These
+  paths used to be ignored. They don't change the exit status.
+- A suggested command when a file is given without `-f`.
+- A guide to using Reviewer in CI and with coding agents.
+- Tests on Ruby 4.1.
 
 ### Fixed
 
-**Wrong results**
-
-- A tool that fails without printing anything stays failed, and is no longer run a second time.
-- A tool is reported as not installed only when its command exits 127. Tools that ran and failed could
-  be reported that way if their errors included "can't find executable".
-- The ESLint, Stylelint and Biome settings from `rvw init` review and format only the files you ask for.
-- When Git can't list the files, the run stops before any tool starts, and shows Git's own advice when
-  Git doesn't trust the repository.
-- `rvw failed` passes only once everything that failed has passed. It used to check only the files named in the
-  output, and to forget a failure when any later run of the tool passed.
-- `rvw failed` reruns every tool that failed, including tools with identical settings. It used to run only one of
-  those.
-- Tools always run in the order they have in `.reviewer.yml`. Named tools used to run before tagged ones.
-- After a review limited with `-f` fails, `rvw failed` and `fmt failed` stay within those files. When the output
-  named none, as with a Minitest failure, both used to cover the whole project.
-- When two runs overlap, one that began earlier and passes last no longer clears the newer run's failure.
-- `rvw failed` uses the seed that failed. Running `fmt`, or a pass, used to replace it.
-- `.reviewer_history.yml` accepts only plain values on every Ruby version. One that holds anything else is
-  reported as unreadable.
-- A save that's cut short, such as by a full disk, no longer mixes old and new results in
-  `.reviewer_history.yml`.
-- With `map_to_tests`, a source file typed as `./lib/user.rb` or with its full path maps to its test. It used
-  to be skipped, so the run could pass without checking anything. Path patterns also match when the project is
-  reached through a symbolic link.
-- `skip_in_batch: "false"`, with quotes, no longer turns a tool off.
-- When a tag matches only tools with `skip_in_batch: true`, the message gives the command that runs them, such as
-  `rvw bundle-audit`. It used to say that no tools matched. The run still does nothing and exits 0.
-- `rvw doctor` no longer suggests a tool you've already configured under a name such as `bundle-audit`, where its
-  own list has `bundle_audit`.
-- A `prepare` command is no longer given the files you ask for, which could change what a command such as
-  `yarn install` does.
-- When a `prepare` command removes every file you asked for, the tool still gets only those files. `fmt -f` could
-  format the whole project instead.
-- Braces work in a `files.pattern` without a slash, such as `*.{js,ts}`. No file could match one.
-- From a subfolder, `staged`, `unstaged`, `modified` and `branched` list only that folder's files, with the
-  right paths. They used paths from the repository's root, so files were skipped, or a different file with the same
-  name was checked.
-- Those keywords and `untracked` also find files whose names contain quotes, backslashes or leading spaces, and
-  give a name that starts with `-` as `./-name`.
-
-**Crashes**
-
-- Running one tool, or using `--raw`, works when no terminal is available, such as in a sandbox that
-  doesn't allow one.
-- A tool killed by a signal is reported as failed. Its `exit_status` is 128 plus the signal's number.
-- A command that exists but can't be started, such as a script that isn't executable, is reported as
-  failed, and its `exit_status` is 126. The same goes for a tool's `prepare` command, which JSON then shows as
-  the tool's `command`.
-- Neither can pass because of a high `max_exit_status`, since the status isn't the tool's own. The
-  exception is a command that runs several others, such as `a && b`, when one of those is killed.
-- Blank `env`, `flags`, `links` and `tags` settings are accepted, and so are `tags` written as one word or
-  mixed with numbers.
-- Non-ASCII file names work in `-f` with `--json` under a locale such as `LC_ALL=C`.
-- Stopping a run with Ctrl-C no longer prints a backtrace. It ends with `Interrupted` and exit status 130.
-- A `flag`, `separator` or `pattern` under `files` that isn't text, such as a list of patterns, is explained and
-  exits 2. For several patterns, use braces, such as `*.{js,ts}`.
-- The same goes for a `format`, `prepare` or `install` command, `files.map_to_tests` and `summary.label` that
-  isn't text.
-- `rvw doctor` works when a tool's `files` setting is blank.
-- A blank `format` or `prepare` command counts as none. `fmt -f` used to run the requested file itself.
-- A blank `files.review` or `files.format` is explained and exits 2. The requested file itself used to be run as
-  the command.
-- A `.reviewer_history.yml` that can't be read or saved no longer stops a run. The run keeps its result and
-  warns, and only `rvw failed` and `fmt failed` stop, because a failure could be missing from it.
-
-**Missing output**
-
-- When a tool fails, nothing on the screen is erased. The terminal used to be cleared first, which removed the
-  results of the tools that passed and everything you could scroll back to.
-- On macOS, paging through one tool's long output, as with `rvw tests | less`, no longer cuts off the last
-  lines.
-- On Linux, running one tool no longer drops its last line when that line doesn't end with a line break.
-- `--format summary` shows what a failed tool wrote to standard error.
-- A tool reported as not installed keeps anything its command printed, in text and JSON.
-- Rake's own errors are shown, such as a task that doesn't exist, along with anything printed after them.
-- `fmt` says when no selected tool has a `format` command. It used to print a check mark.
-- `rvw failed --json` says when there was no earlier run, as text already did.
-
-**Configuration and usage errors**
-
-- With `--json`, a missing or invalid `.reviewer.yml` and an unrecognized option return the documented
-  JSON error report. They used to print setup instructions, a backtrace or plain text. The same goes
-  for `--capabilities`.
-- An invalid `.reviewer.yml` is explained in text instead of with a backtrace. A blank `review` command
-  and a setting of the wrong kind, such as `files` that isn't a mapping, are invalid too.
-- `--json` with `--raw` prints only JSON.
-
-**Documentation**
-
-- The RuboCop settings from `rvw init`, and the recipes, use `--autocorrect` in place of the name RuboCop has
-  deprecated.
-- The usage guide recommends `rvw branched` for pull requests. It recommended `rvw modified`, which leaves
-  out committed work and new files.
+- **Results:** a tool that fails without output stays failed. Only exit status 127 counts as not installed. A tool
+  killed by a signal, or that can't start, fails.
+- **`rvw failed`:** it passes only once everything that failed has passed. It stays within the files you asked for
+  and reuses the seed that failed.
+- **File selection:** Git keywords work from a subfolder and with quotes, backslashes or spaces in file names. Patterns
+  such as `*.{js,ts}` match. A path such as `./lib/user.rb` maps to its test. `prepare` commands aren't given files.
+- **Tool selection:** tools run in the order they have in `.reviewer.yml`, also when names and tags are combined.
+  `skip_in_batch: "false"`, with quotes, no longer turns a tool off.
+- **Output:** a failure no longer clears the terminal. Errors from Rake, from missing tools and in `--format summary`
+  are shown, and the last lines of long output aren't cut off.
+- **Configuration errors:** a setting of the wrong kind is explained and exits 2, in place of a backtrace. With `--json`,
+  configuration and option errors are JSON.
+- **Crashes:** Ctrl-C ends a run with exit status 130 and no backtrace. Running one tool works without a terminal,
+  such as in a sandbox. A `.reviewer_history.yml` that can't be read or saved gives a warning, and only
+  `rvw failed` and `fmt failed` stop.
+- **`rvw init`:** RuboCop settings use `--autocorrect` in place of the deprecated option.
 
 ## [1.2.0] - 2026-09-24
 
