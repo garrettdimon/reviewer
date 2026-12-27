@@ -40,7 +40,7 @@ module Reviewer
           dash = key.to_s.size == 1 ? '-' : '--'
 
           # YAML can add line breaks around a value, and a shell would end the command at one
-          value = value.gsub(/\A\n+|\n+\z/, '') if value.is_a?(::String)
+          value = value.gsub(/\A[\t\n\v\f\r]+|[\t\n\v\f\r]+\z/, '') if value.is_a?(::String)
           value = quote(value) if needs_quotes?(value) || starts_comment?(value)
 
           "#{dash}#{key} #{value}".strip

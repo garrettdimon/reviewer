@@ -26,7 +26,7 @@ module Reviewer
         end
 
         def test_line_breaks_around_a_value_are_dropped
-          assert_built_with 'fast', "\nfast\n"
+          assert_built_with 'fast', "\t\r\nfast\r\n"
           assert_built_with "'a|b'", "a|b\n"
         end
 
