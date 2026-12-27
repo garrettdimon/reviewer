@@ -6,15 +6,18 @@ module Reviewer
       # Keeps a setting's value together when a shell would otherwise split it, or read part of it as
       # another command. Other values are left as they are, so one can still use the shell's own syntax.
       module Quoting
-        # What a shell already keeps together: an escaped character, quotes, or an expansion
+        # What a shell already keeps together: an escaped character, quotes, or an expansion, which can hold
+        # any of them
         KEPT_TOGETHER = /
-          \\. |
-          '[^']*' |
-          \$'(?:\\.|[^'\\])*+' |
-          `[^`]*` |
-          \$(?<braces>\{(?:[^{}]|\g<braces>)*+\}) |
-          \$(?<parentheses>\((?:[^()]|\g<parentheses>)*+\)) |
-          "(?:\\.|\$\g<braces>|\$\g<parentheses>|[^"\\])*+"
+          (?<kept>
+            \\. |
+            '[^']*' |
+            \$'(?:\\.|[^'\\])*+' |
+            `[^`]*` |
+            \$(?<braces>\{(?:\g<kept>|\$(?![{(])|[^}$'"`\\])*+\}) |
+            \$(?<parentheses>\((?:\g<kept>|\g<parentheses>|\$(?![{(])|[^()$'"`\\])*+\)) |
+            "(?:\\.|\$\g<braces>|\$\g<parentheses>|[^"\\])*+"
+          )
         /mx
 
         # What ends a word in a shell, starts a comment, or takes in whatever comes next

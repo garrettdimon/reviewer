@@ -47,7 +47,7 @@ module Reviewer
         end
 
         def test_a_value_that_uses_shell_syntax_is_left_alone
-          ['$HOME', '~/reports', '*.rb', "'a|b'", '"a|b"', 'a\|b', '$(date;id)', %q('a\'), '$((1<2))', "$'it\\'s'", %q("${A:-"it's"}")].each do |value|
+          ['$HOME', '~/reports', '*.rb', "'a|b'", '"a|b"', 'a\|b', '$(date;id)', %q('a\'), '$((1<2))', "${A:-'}'}", '$(id;")")', "$'it\\'s'", %q("${A:-"it's"}")].each do |value|
             flags = Reviewer::Command::String::Flags.new({ name: value })
 
             assert_equal "--name #{value}", flags.to_s
