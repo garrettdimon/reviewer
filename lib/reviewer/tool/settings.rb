@@ -4,6 +4,19 @@ module Reviewer
   class Tool
     # Converts/casts tool configuration values and provides appropriate default values if not set.
     class Settings
+      # Every way to write true or false for `skip_in_batch`. YAML reads some of them as text, such as `n`
+      # or anything in quotes, and leaves a blank one empty.
+      SWITCHES = {
+        **%w[true yes on y 1].to_h { |word| [word, true] },
+        **['false', 'no', 'off', 'n', '0', ''].to_h { |word| [word, false] }
+      }.freeze
+
+      # Reads a setting that's either on or off
+      # @param value [Object] what the configuration file has
+      #
+      # @return [Boolean, nil] whether it's on, or nil when it's something else
+      def self.switch(value) = SWITCHES[value.to_s.downcase]
+
       attr_reader :tool_key, :config
 
       alias key tool_key
@@ -32,12 +45,11 @@ module Reviewer
       end
       alias :== eql?
 
-      # Whether the tool runs only when it's asked for. YAML reads a quoted false as text.
+      # Whether the tool runs only when it's asked for
       #
       # @return [Boolean] true if the tool is left out of a run of every tool
       def skip_in_batch?
-        value = config.fetch(:skip_in_batch) { config.fetch(:disabled, false) }
-        value.to_s == 'false' ? false : value
+        self.class.switch(config.fetch(:skip_in_batch) { config[:disabled] }) == true
       end
 
       # Whether the run should fail when this tool is selected but isn't installed
