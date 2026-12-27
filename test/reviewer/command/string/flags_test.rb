@@ -38,7 +38,7 @@ module Reviewer
           {
             'color' => '--color', 'q' => '-q', 'n 5' => '--n 5', 'seed 13' => '--seed 13', 'seed 13 --verbose' => '--seed 13 --verbose',
             'name=a' => '--name=a', 'name="a b"' => '--name="a b"', 'name="a|b" --verbose' => '--name="a|b" --verbose',
-            'name=a\ b' => '--name=a\ b', 'name=\d+ --verbose' => '--name=\d+ --verbose', 'name=#$TICKET' => '--name=#$TICKET',
+            'name=a\ b' => '--name=a\ b', 'name=\d+ --verbose' => '--name=\d+ --verbose', "name=\\d+\t--verbose" => "--name=\\d+\t--verbose", 'name=#$TICKET' => '--name=#$TICKET',
             "format json\t--verbose" => "--format json\t--verbose", ' app/' => '-- app/', "\ncolor\n" => '--color',
             '$(cat flags)' => '--$(cat flags)', '`cat flags`' => '--`cat flags`'
           }.each { |item, flag| assert_equal flag, Reviewer::Command::String::Flags.new([item]).to_s }
@@ -60,6 +60,12 @@ module Reviewer
 
             assert_equal "--#{item}", flags
             assert_equal words, Shellwords.split(flags)
+          end
+        end
+
+        def test_spaces_around_a_listed_flag_are_not_quoted
+          { ' name=a|b ' => "--name='a|b'", ' a|cat ' => "--'a|cat'" }.each do |item, flag|
+            assert_equal flag, Reviewer::Command::String::Flags.new([item]).to_s
           end
         end
 

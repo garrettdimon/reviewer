@@ -26,7 +26,7 @@ module Reviewer
         end
 
         def test_a_backslash_that_escapes_nothing_is_kept
-          ['/test_\d+/', '/user\.rb \d/', '%h\n', 'C:\tools', '\1', '/[\w-]+$/'].each do |value|
+          ['/test_\d+/', '/user\.rb \d/', '%h\n', 'C:\tools', '\1', '/\D/', '/[\w-]+$/'].each do |value|
             assert_built_with "'#{value}'", value
             assert_equal ["OPTS=#{value}"], Shellwords.split(Env.new({ opts: value }).to_s)
           end
