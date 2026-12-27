@@ -51,16 +51,14 @@ module Reviewer
       def source_to_tests(file)
         return [] unless file.end_with?('.rb')
 
+        root = "#{config[:dir]}/"
         test = file.sub(/\.rb$/, config[:suffix])
-        [without_source_dir(test), test].map { |path| in_test_dir(path) }.uniq
+        return [test] if test.start_with?(root)
+
+        [test.sub(source_dir, ''), test].uniq.map { |path| "#{root}#{path}" }
       end
 
-      def without_source_dir(path) = path.sub(%r{\A(?:#{config[:source_dirs].join('|')})/}, '')
-
-      def in_test_dir(path)
-        dir = config[:dir]
-        path.start_with?("#{dir}/") ? path : "#{dir}/#{path}"
-      end
+      def source_dir = %r{\A(?:#{config[:source_dirs].join('|')})/}
 
       def config
         FRAMEWORKS[@framework]

@@ -67,6 +67,17 @@ module Reviewer
         end
       end
 
+      def test_a_source_folder_named_like_the_test_folder_keeps_its_place
+        Dir.mktmpdir do |dir|
+          Dir.chdir(dir) do
+            FileUtils.mkdir_p('test/test')
+            FileUtils.touch('test/test/helper_test.rb')
+
+            assert_equal %w[test/test/helper_test.rb], TestFileMapper.new(:minitest).map(%w[lib/test/helper.rb])
+          end
+        end
+      end
+
       def test_runs_both_tests_when_a_file_could_have_either
         Dir.mktmpdir do |dir|
           Dir.chdir(dir) do
