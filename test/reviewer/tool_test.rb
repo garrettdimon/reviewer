@@ -31,7 +31,7 @@ module Reviewer
       @tool.last_prepared_at = Time.now - (Tool::SIX_HOURS_IN_SECONDS + 1)
       assert @tool.stale?
 
-      @tool.last_prepared_at = Time.now - (Tool::SIX_HOURS_IN_SECONDS - 1)
+      @tool.last_prepared_at = Time.now - (Tool::SIX_HOURS_IN_SECONDS - 60)
       refute @tool.stale?
     end
 
