@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'quoting'
+
 module Reviewer
   class Command
     class String
