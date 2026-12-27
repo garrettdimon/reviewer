@@ -163,6 +163,7 @@ tests:
 
 Environment keys are uppercased and prepended as `KEY=value`. A key can have letters, numbers and `_`. A blank value
 leaves the variable alone, and `''` empties it.
+
 `$SEED` is replaced with a consistent random seed that `rvw failed` reuses.
 
 Flags apply only to review commands. A one-character key becomes a short flag such as `-v`; longer
