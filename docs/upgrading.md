@@ -32,7 +32,8 @@ Start with the settings to edit, then run your usual review and look up anything
   tool off. It now runs, and its `format` command can change files when you run `fmt`. To keep the tool off, use
   `skip_in_batch: true`.
 - **An `env` or `flags` value that needs a shell:** the tool now gets each value exactly as written, and only `commands`
-  are read by a shell. Move these to the tool's `review` command:
+  are read by a shell. Move a flag to `review`, and an `env` value to each command that needs it. Do the same in
+  `files.review` and `files.format` if you have them. This applies to:
   - A variable, such as `$HOME`. `$SEED` still works.
   - A file pattern or `~`, such as `*.rb` or `~/reports`.
   - Another command, such as `$(date)`, `a|tee` or `a;b`.

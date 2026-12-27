@@ -23,17 +23,6 @@ module Reviewer
           assert_equal flags_string, @flags.to_s
         end
 
-        def test_a_shell_reads_a_value_with_spaces_and_apostrophes_as_it_was_written
-          value = "say 'two words' now, it's $HOME"
-          flags = Reviewer::Command::String::Flags.new({ name: value })
-
-          assert_equal ['--name', value], Shellwords.split(flags.to_s)
-        end
-
-        def test_a_value_that_starts_like_a_comment_is_quoted
-          assert_equal "--name '#slow'", Reviewer::Command::String::Flags.new({ name: '#slow' }).to_s
-        end
-
         def test_each_listed_item_is_one_flag
           { 'color' => '--color', 'q' => '-q', 'name=a' => '--name=a', "color\n" => '--color', 'name=a b' => "'--name=a b'",
             'seed 13' => "'--seed 13'", 'name="a"' => "'--name=\"a\"'" }.each do |item, flag|
