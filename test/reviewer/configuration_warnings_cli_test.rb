@@ -14,7 +14,7 @@ module Reviewer
     ENDINGS = {
       'passes' => ['true', [], 0], 'fails' => ['false', [], 1], 'missing' => ['absent-tool', [], 0],
       'summary format' => ['true', %w[--format summary], 0], 'raw' => ['true', %w[--raw], 0],
-      'nothing to run' => ['true', %w[-t absent], 2], 'no files' => ['true', %w[-f a.rb], 0], 'unknown name' => ['true', %w[absent], 2]
+      'nothing to retry' => ['true', %w[failed], 0], 'unknown tag' => ['true', %w[-t absent], 2], 'not a file' => ['true', %w[-f a.rb], 0], 'unknown name' => ['true', %w[absent], 2]
     }.freeze
 
     def test_text_warns_just_before_the_result

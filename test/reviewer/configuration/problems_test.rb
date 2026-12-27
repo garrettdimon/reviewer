@@ -41,6 +41,10 @@ module Reviewer
         assert_equal [[2, 'lint', 'flags'], [3, 'lint', 'env'], [6, 'spec', nil]], places
       end
 
+      def test_a_setting_is_only_reported_once
+        assert_equal 1, problems_in(tool('env: [{a: b}]')).size
+      end
+
       def test_every_example_works
         Problems::RULES.each do |rule|
           example = YAML.safe_load(rule.example)
