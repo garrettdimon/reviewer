@@ -78,7 +78,7 @@ module Reviewer
 
         def test_a_backslash_is_kept_when_another_flag_follows
           { 'name=/test_\d+/ --verbose' => ['--name=/test_\d+/', '--verbose'], "name=/\\w\\D/\t--verbose" => ['--name=/\w\D/', '--verbose'],
-            'name /\d/ --only "\d b" a\ b' => ['--name', '/\d/', '--only', '\d b', 'a b'] }.each do |item, words|
+            %q(name /\d/ "\d b" '\d c' a\ b) => ['--name', '/\d/', '\d b', '\d c', 'a b'] }.each do |item, words|
             command = Reviewer::Command::String::Flags.new([item]).to_s
 
             assert_equal words.join("\n"), `printf '%s\n' #{command}`.chomp, item
