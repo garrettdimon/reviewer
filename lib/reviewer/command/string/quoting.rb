@@ -6,12 +6,14 @@ module Reviewer
       # Keeps a setting's value together when a shell would otherwise split it, or read part of it as
       # another command. Other values are left as they are, so one can still use the shell's own syntax.
       module Quoting
-        # What a shell already keeps together: an escaped character, quotes, or a variable. A letter, or anything
-        # else that never needs escaping, isn't escaped by a backslash, so the one in `\d` is part of the value.
-        KEPT_TOGETHER = %r{\\[^\w.,:+/@-]|\$'(?:\\.|[^'\\])*+'|'[^']*'|"(?:\\.|[^"\\])*+"|\$\{\w+\}}m
+        # What a shell already keeps together: an escaped character, quotes, or a variable
+        KEPT_TOGETHER = /\\.|\$'(?:\\.|[^'\\])*+'|'[^']*'|"(?:\\.|[^"\\])*+"|\$\{\w+\}/m
 
         # What ends a word in a shell, or takes in whatever comes next
         BREAKS_WORD = /[|&;<>()\t\n'"\\]/
+
+        # A variable or command that a shell replaces, which quotes would turn into plain text
+        REPLACED = /`|\$[\w{(]/
 
         # A command substitution, or an expansion with more than a name. These have rules of their own and
         # were written for a shell, so the whole value is left to it.
@@ -22,7 +24,12 @@ module Reviewer
         def needs_quotes?(value)
           return false unless value.is_a?(::String)
 
-          value.include?(' ') || breaks_word?(value)
+          value.include?(' ') || breaks_word?(value) || loses_backslash?(value)
+        end
+
+        # Whether a shell would drop a backslash that escapes nothing, as in `/test_\d+/`
+        def loses_backslash?(text)
+          !text.match?(REPLACED) && text.scan(KEPT_TOGETHER).any?(/\A\\[a-z\d]/i)
         end
 
         # Whether anything other than a space would split the text

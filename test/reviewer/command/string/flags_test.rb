@@ -38,7 +38,7 @@ module Reviewer
           {
             'color' => '--color', 'q' => '-q', 'n 5' => '--n 5', 'seed 13' => '--seed 13', 'seed 13 --verbose' => '--seed 13 --verbose',
             'name=a' => '--name=a', 'name="a b"' => '--name="a b"', 'name="a|b" --verbose' => '--name="a|b" --verbose',
-            'name=a\ b' => '--name=a\ b',
+            'name=a\ b' => '--name=a\ b', 'name=\d+ --verbose' => '--name=\d+ --verbose', 'name=#$TICKET' => '--name=#$TICKET',
             '$(cat flags)' => '--$(cat flags)', '`cat flags`' => '--`cat flags`'
           }.each { |item, flag| assert_equal flag, Reviewer::Command::String::Flags.new([item]).to_s }
         end
@@ -70,14 +70,14 @@ module Reviewer
         end
 
         def test_a_backslash_that_escapes_nothing_is_kept
-          ['/test_\d+/', '/user\.rb/', '%h\n', 'C:\tools'].each do |value|
+          ['/test_\d+/', '/user\.rb \d/', '%h\n', 'C:\tools', '/[\w-]+$/'].each do |value|
             assert_equal ['--name', value], Shellwords.split(Reviewer::Command::String::Flags.new({ name: value }).to_s)
-            assert_equal ["--name=#{value}"], Shellwords.split(Reviewer::Command::String::Flags.new(["name=#{value}"]).to_s)
           end
+          assert_equal "--name='/test_\\d+/'", Reviewer::Command::String::Flags.new(['name=/test_\d+/']).to_s
         end
 
         def test_a_backslash_still_escapes_what_a_shell_would_read
-          ['a\|b', 'a\*b', '\$HOME', '"/\d/"'].each do |value|
+          ['a\|b', 'a\*b', '\$HOME', '"/\d/"', '$SUITE\_test.rb', '$SUITE\test', 'lib\/*.rb'].each do |value|
             assert_equal "--name #{value}", Reviewer::Command::String::Flags.new({ name: value }).to_s
           end
         end

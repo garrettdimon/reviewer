@@ -62,9 +62,15 @@ module Reviewer
           parts = LISTED_FLAG.match(text)
           return named(text) if parts.nil? || parts[:name].match?(SHELL_EXPANSION) || breaks_word?(parts[:name])
 
-          value = parts[:value]
-          value = quote(value) if breaks_word?(value) || starts_comment?(value)
-          "#{parts[:name]}#{value}"
+          "#{parts[:name]}#{listed_value(parts[:value], after: parts[:name][-1])}"
+        end
+
+        # After `=`, a `#` is in the middle of a word. With a space, a value that would only lose a backslash is
+        # left alone, since the quotes would take in the flags after it.
+        def listed_value(value, after:)
+          return quote(value) if breaks_word?(value) || (after != '=' && starts_comment?(value))
+
+          !value.include?(' ') && loses_backslash?(value) ? quote(value) : value
         end
 
         # A flag's value starts a word, where a shell reads `#` as a comment
