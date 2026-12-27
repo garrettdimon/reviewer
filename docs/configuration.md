@@ -71,7 +71,7 @@ bundle_audit:
 |---|---|
 | `commands.review` | Required command used by `rvw` |
 | `commands.format` | Command used by `fmt`; tools without one are skipped during formatting |
-| `commands.prepare` | Runs before review or format at most once every six hours, and is never given files; failed attempts are cached too, but one that exists and can't be started fails the tool and is tried again |
+| `commands.prepare` | Runs before review or format at most once every six hours, and is never given files. When it fails, the tool still runs, the end of the run says its results may be out of date, and the next run tries it again. One that exists and can't be started fails the tool |
 | `commands.install` | Recovery hint that Reviewer may display; Reviewer does not execute it |
 | `commands.max_exit_status` | Highest review-command status considered successful; defaults to `0`. A command that's killed or can't be started always fails, unless it was one of several in a command such as `a && b` |
 

@@ -40,6 +40,9 @@ Check these first:
 - **File selection:** Git keywords work from a subfolder and with quotes, backslashes or spaces in file names. Patterns
   such as `*.{js,ts}` match. Paths such as `./lib/user.rb` and `testing.rb` map to their tests. `prepare` commands
   aren't given files.
+- **`prepare` commands:** when one fails, the end of the run says that tool's results may be out of date, JSON has
+  `failed_preparation`, and the next run tries it again. The failure used to be hidden for six hours. It doesn't
+  change the exit status.
 - **`env` and `flags` values:** one with both a space and an apostrophe reaches the tool as written. It used to break
   the command, which could report the tool as not installed and exit 0.
 - **Tool selection:** tools run in the order they have in `.reviewer.yml`, also when names and tags are combined.

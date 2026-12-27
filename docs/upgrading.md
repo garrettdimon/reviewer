@@ -77,4 +77,9 @@ Start with the settings to edit, then run `rvw` and look up anything that fails 
   `stopped after failure` or `not_run` need updating, or can use `--json`.
 - **JSON:** there are new fields. None were removed or renamed, and `schema_version` is still 1.
 
+### `prepare` commands
+
+- **A `prepare` command that fails is reported, and runs again next time.** Reviewer used to hide the failure and wait
+  six hours. If yours can exit nonzero when nothing is wrong, make it exit 0.
+
 Return to the [documentation index](README.md).

@@ -37,6 +37,7 @@ module Reviewer
         SKIP_REASONS.each_key { |reason| print_skipped(reason) }
         print_not_run
         print_retry
+        print_failed_preparation
         print_not_files
         print_result
       end
@@ -86,6 +87,13 @@ module Reviewer
 
         program = required.first.command_type == :format ? 'fmt' : 'rvw'
         printer.puts(:muted, "To retry: #{program} #{keys(required)}")
+      end
+
+      def print_failed_preparation
+        unprepared = results.select { |result| result.executed? && result.failed_preparation }
+        return if unprepared.empty?
+
+        printer.puts(:warning, "Couldn't prepare, so results may be out of date: #{names(unprepared)}")
       end
 
       def print_not_files
