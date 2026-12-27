@@ -54,7 +54,7 @@ module Reviewer
         tags: tag_list,
         keywords: KEYWORDS,
         scenarios: SCENARIOS
-      }
+      }.merge(Report.warnings_data(tools.warnings))
     end
 
     # Convert capabilities to formatted JSON string

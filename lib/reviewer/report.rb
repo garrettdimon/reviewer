@@ -30,8 +30,9 @@ module Reviewer
 
     # Builds an empty report envelope with a context-specific message.
     # @param message [String] why no tool results are present
+    # @param warnings [Array<Configuration::Problem>] what's ignored in the configuration
     # @return [Hash] a schema-versioned empty envelope
-    def self.empty(message: NO_TOOLS_RAN)
+    def self.empty(message: NO_TOOLS_RAN, warnings: [])
       {
         schema_version: SCHEMA_VERSION,
         state: 'empty',
@@ -39,8 +40,12 @@ module Reviewer
         message: message,
         summary: empty_summary,
         tools: []
-      }
+      }.merge(warnings_data(warnings))
     end
+
+    # @param warnings [Array<Configuration::Problem>, nil] what's ignored in the configuration
+    # @return [Hash] the field for them, or nothing when there are none
+    def self.warnings_data(warnings) = warnings.to_a.any? ? { warnings: warnings.map(&:to_h) } : {}
 
     # Builds the envelope for a request Reviewer can't honour.
     # @param code [String] the stable identifier for the problem
@@ -57,14 +62,14 @@ module Reviewer
       }
     end
 
-    attr_reader :results, :duration, :not_files
-    attr_accessor :without_tests
+    attr_reader :results, :duration, :not_files, :without_tests, :warnings
 
     def initialize
       @results = []
       @duration = nil
       @not_files = []
       @without_tests = []
+      @warnings = []
     end
 
     # Adds a Runner::Result to the collection
@@ -83,13 +88,17 @@ module Reviewer
       @duration = seconds
     end
 
-    # Records the requested paths that aren't files, so a passing run can't hide them. A tool can
-    # accept a folder, so one that was given to a tool is left out.
+    # Records what the end of the run points out without changing its result
     #
-    # @param paths [Array<String>] the paths that weren't files when the run started
-    # @return [Array<String>] the ones no tool was given
-    def record_not_files(paths)
-      @not_files = paths - results.flat_map { |result| result.files.to_a }
+    # @param not_files [Array<String>] the requested paths that weren't files when the run started. A tool can accept a
+    #   folder, so one that was given to a tool is left out.
+    # @param without_tests [Array<String>] the requested files that no tool has a test for
+    # @param warnings [Array<Configuration::Problem>] what's ignored in the configuration
+    # @return [void]
+    def record_notices(not_files:, without_tests:, warnings:)
+      @not_files = not_files - results.flat_map { |result| result.files.to_a }
+      @without_tests = without_tests
+      @warnings = warnings
     end
 
     # The results that failed the run: tools that failed or, when none did, required tools that
@@ -161,7 +170,7 @@ module Reviewer
     # @param request [Hash, nil] the selectors and files the caller asked for, omitted when nil
     # @return [Hash] structured hash with summary and tool results
     def to_h(empty_message: NO_TOOLS_RAN, request: nil)
-      return self.class.empty(message: empty_message) if results.empty?
+      return self.class.empty(message: empty_message, warnings: warnings) if results.empty?
 
       {
         schema_version: SCHEMA_VERSION,
@@ -169,7 +178,7 @@ module Reviewer
         request: request,
         summary: summary,
         tools: results.map(&:to_h)
-      }.compact
+      }.compact.merge(self.class.warnings_data(warnings))
     end
 
     # Converts the report to formatted JSON

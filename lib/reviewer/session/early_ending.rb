@@ -8,7 +8,7 @@ module Reviewer
       NO_TOOLS = 'No matching tools found'
 
       attr_reader :command_type, :context, :tools
-      private :command_type, :context, :tools
+      private :command_type, :context
 
       # @param command_type [Symbol] the requested command (:review or :format)
       # @param context [Context] the shared runtime dependencies

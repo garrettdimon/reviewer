@@ -44,7 +44,7 @@ module Reviewer
     def test_says_which_tools_are_required
       config = { required: true, commands: { review: 'ls' } }
       tools = { audit: config, lint: config.except(:required) }.map { |key, settings| Tool.new(key, config: settings, history: nil) }
-      collection = Struct.new(:all).new(tools)
+      collection = Struct.new(:all, :warnings).new(tools, [])
 
       required = Capabilities.new(tools: collection).to_h[:tools].map { |tool| tool[:required] }
 
