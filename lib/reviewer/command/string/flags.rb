@@ -44,26 +44,32 @@ module Reviewer
         def flag(key, value)
           dash = key.to_s.size == 1 ? '-' : '--'
 
-          # YAML can add line breaks around a value, and a shell would end the command at one
-          value = value.gsub(/\A[\t\n\v\f\r]+|[\t\n\v\f\r]+\z/, '') if value.is_a?(::String)
+          value = without_outer_breaks(value) if value.is_a?(::String)
           value = quote(value) if needs_quotes?(value) || starts_comment?(value)
 
           "#{dash}#{key} #{value}".strip
         end
 
+        # YAML can add line breaks around text, and a shell would end the command at one
+        def without_outer_breaks(text) = text.gsub(/\A[\t\n\v\f\r]+|[\t\n\v\f\r]+\z/, '')
+
         def name(key) = breaks_word?(key.to_s) ? quote(key.to_s) : key
 
         # A space or tab in a listed item can separate two flags, as in `seed 13 --verbose`, so it isn't a
-        # reason to add quotes. When the item starts with something that spans the space, as in `"name=a b"` or
-        # `$(cat flags)`, it's treated as a whole.
+        # reason to add quotes.
         def listed(item)
-          text = item.to_s.strip
-          parts = LISTED_FLAG.match(text)
-          if parts.nil? || parts[:name].match?(SHELL_EXPANSION) || breaks_word?(parts[:name])
-            return breaks_item?(text) ? quote(text) : item
-          end
+          text = without_outer_breaks(item.to_s)
+          name, value = name_and_value(text.strip)
+          return "#{name}#{listed_value(value, after: name[-1])}" if value
 
-          "#{parts[:name]}#{listed_value(parts[:value], after: parts[:name][-1])}"
+          breaks_item?(text) ? quote(text.strip) : text
+        end
+
+        # Nothing when the item has no value, or starts with something that spans the space, as in `"name=a b"`
+        # or `$(cat flags)`
+        def name_and_value(text)
+          parts = LISTED_FLAG.match(text)
+          parts.captures unless parts.nil? || parts[:name].match?(SHELL_EXPANSION) || breaks_word?(parts[:name])
         end
 
         # After `=`, a `#` is in the middle of a word. With a space, a value that would only lose a backslash is
