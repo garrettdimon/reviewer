@@ -172,7 +172,8 @@ your own quotes around a value with spaces.
 
 In `env` and `flags`, Reviewer quotes a value that a shell would otherwise split or cut short, so the tool gets
 it as written and `name: /save|load/` works. That covers a space, tab or line break, any of `|`, `&`, `;`, `<`,
-`>`, `(` and `)`, a `#` at the start of a flag, and an unclosed quote as in `it's`.
+`>`, `(` and `)`, a `#` at the start of a flag, an unclosed quote as in `it's`, and a backslash before a letter or
+number, as in `/test_\d+/`.
 
 Without a space, a value can still use the shell's own syntax, such as `$HOME`, `*.rb` or its own quotes. Quote
 one that mixes the two yourself, such as `'"$HOME/a|b"'`.
