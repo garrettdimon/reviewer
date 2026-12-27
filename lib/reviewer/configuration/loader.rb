@@ -83,7 +83,7 @@ module Reviewer
       end
 
       def configuration_hash
-        @text = File.read(file, mode: 'r:bom|utf-8')
+        @text = File.read(file, encoding: Encoding::UTF_8)
         Psych.safe_load(@text, symbolize_names: true)
       rescue Errno::ENOENT
         raise MissingConfigurationError, "Tools configuration file couldn't be found at `#{file}`"

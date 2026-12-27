@@ -88,7 +88,7 @@ module Reviewer
       end
 
       def test_names_stay_on_one_line
-        assert_equal 1, problems_in("\"li\\nnt\": x\n").first.to_s.lines.size
+        assert_equal 'li nt', problems_in("\"li\\nn\\0t\": x\n").first.tool
       end
 
       private
