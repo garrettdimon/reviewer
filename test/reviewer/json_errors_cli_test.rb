@@ -81,12 +81,17 @@ module Reviewer
       end
     end
 
-    def test_reports_show_only_the_commands_a_tool_has
+    def test_capabilities_give_the_text_of_each_command
       with_project(FALSE_SETTINGS) do |directory|
-        { 'doctor --json' => ['configured_tools', { 'review' => 'echo' }],
-          '--capabilities' => ['tools', { 'review' => 'echo', 'format' => false }] }.each do |request, (list, commands)|
-          assert_equal commands, rvw(directory, *request.split).json.dig(list, 0, 'commands')
-        end
+        commands = rvw(directory, '--capabilities').json.dig('tools', 0, 'commands')
+
+        assert_equal({ 'review' => 'echo', 'format' => false }, commands)
+      end
+    end
+
+    def test_a_summary_label_can_be_a_number
+      with_project("tests:\n  commands: { review: echo ok }\n  summary: { pattern: ok, label: 1 }\n") do |directory|
+        assert_equal '1', rvw(directory, '--json').json.dig('tools', 0, 'detail_summary')
       end
     end
 

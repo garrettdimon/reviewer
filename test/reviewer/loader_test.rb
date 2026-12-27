@@ -60,11 +60,10 @@ module Reviewer
         end
       end
 
-      def test_other_commands_and_labels_must_be_text
+      def test_other_commands_must_be_text
         { format: true, prepare: ['x'], install: 1 }.each do |setting, value|
           assert_invalid_setting "commands.#{setting}", 'text', 'commands' => { setting.to_s => value }
         end
-        assert_invalid_setting 'summary.label', 'text', 'summary' => { 'pattern' => 'x', 'label' => 1 }
       end
 
       # The first file would be run in place of a blank command

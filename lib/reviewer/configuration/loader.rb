@@ -26,8 +26,7 @@ module Reviewer
       # Settings that have to be text, by the setting they're under
       TEXT_SETTINGS = {
         files: %i[flag separator pattern map_to_tests],
-        commands: %i[format prepare install],
-        summary: %i[label]
+        commands: %i[format prepare install]
       }.freeze
 
       # Commands under `files` that replace the main ones when files are requested

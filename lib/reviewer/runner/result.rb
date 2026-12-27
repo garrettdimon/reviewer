@@ -190,7 +190,7 @@ module Reviewer
         match = stdout&.match(/#{summary_pattern}/i)
         return nil unless match
 
-        summary_label.gsub(/\\(\d+)/) do
+        summary_label.to_s.gsub(/\\(\d+)/) do
           capture = match[Regexp.last_match(1).to_i]
           return nil unless capture
 

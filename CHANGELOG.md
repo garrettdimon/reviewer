@@ -146,8 +146,8 @@ Also check anything that reads Reviewer's output:
 - Stopping a run with Ctrl-C no longer prints a backtrace. It ends with `Interrupted` and exit status 130.
 - A `flag`, `separator` or `pattern` under `files` that isn't text, such as a list of patterns, is explained and
   exits 2. For several patterns, use braces, such as `*.{js,ts}`.
-- The same goes for a `format`, `prepare` or `install` command, `files.map_to_tests` and `summary.label` that
-  isn't text.
+- The same goes for a `format`, `prepare` or `install` command and `files.map_to_tests` that isn't text. A number
+  works as a `summary.label`.
 - `rvw doctor` works when a tool's `files` setting is blank.
 - A blank `format` or `prepare` command counts as none. `fmt -f` used to run the requested file itself.
 - A blank `files.review` or `files.format` is explained and exits 2. The requested file itself used to be run as
