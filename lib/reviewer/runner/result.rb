@@ -37,6 +37,8 @@ module Reviewer
     #   @return [String, nil] how to install a missing tool, as a command or a link
     # @!attribute [r] required
     #   @return [Boolean, nil] true when the run fails if this tool isn't installed
+    # @!attribute [r] failed_preparation
+    #   @return [Hash, nil] the `prepare` command that ran and failed before this, with its exit status and output
     Result = Struct.new(
       :tool_key,
       :tool_name,
@@ -56,6 +58,7 @@ module Reviewer
       :files,
       :install,
       :required,
+      :failed_preparation,
       keyword_init: true
     ) do
       # Freeze on initialization to maintain immutability like Data.define
@@ -117,7 +120,8 @@ module Reviewer
         {
           **identity(runner.tool, runner.command.type),
           command_string: reported.string,
-          files: (reported.files if reported.files.any?)
+          files: (reported.files if reported.files.any?),
+          failed_preparation: runner.failed_preparation
         }
       end
 
@@ -248,10 +252,13 @@ module Reviewer
           stderr: stderr,
           skipped: skipped,
           missing: missing,
-          install: install,
+          **setup_attributes,
           detail_summary: detail_summary
         }
       end
+
+      # What to know about getting the tool ready to run
+      def setup_attributes = { install: install, failed_preparation: failed_preparation }
     end
 
     Result::STATES = %i[passed failed skipped missing not_run].freeze

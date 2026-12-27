@@ -16,6 +16,10 @@ module Reviewer
     #   @return [Class] the strategy class for running the command (Captured or Passthrough)
     attr_reader :strategy, :command, :shell
 
+    # @!attribute [r] failed_preparation
+    #   @return [Hash, nil] the `prepare` command that ran and failed, with its exit status and output
+    attr_reader :failed_preparation
+
     def_delegators :@command, :tool
     def_delegators :@shell, :result, :timer
     def_delegators :result, :exit_status, :stdout, :stderr, :rerunnable?
@@ -29,11 +33,13 @@ module Reviewer
     # @param context [Context] the shared runtime dependencies (arguments, output, history)
     # @param remaining_files [Array<String>, nil] what a retry still has to check, now that its first
     #   files passed. The tool is already prepared.
+    # @param failed_preparation [Hash, nil] how that preparation failed, if it did
     #
     # @return [self]
-    def initialize(tool, command_type, strategy = Strategies::Captured, context:, remaining_files: nil)
+    def initialize(tool, command_type, strategy = Strategies::Captured, context:, remaining_files: nil, failed_preparation: nil)
       @command = Command.new(tool, command_type, context: context, files: remaining_files)
       @prepared = !remaining_files.nil?
+      @failed_preparation = failed_preparation
       @strategy = strategy
       @shell = Shell.new(stream: context.output.printer.stream)
       @context = context
@@ -120,7 +126,8 @@ module Reviewer
       return self if remaining.nil? || failure?
 
       stream_output { formatter.checking_the_rest }
-      Runner.new(tool, command.type, strategy, context: @context, remaining_files: remaining).tap(&:run)
+      Runner.new(tool, command.type, strategy, context: @context, remaining_files: remaining,
+                                               failed_preparation: failed_preparation).tap(&:run)
     end
 
     # Prints the tool name and description to the console as a frame of reference.
@@ -142,7 +149,8 @@ module Reviewer
     end
 
     # Runs the preparation step when it's due. One that can't be started is the tool's result, since
-    # running the tool would hide it, and it's tried again next time.
+    # running the tool would hide it. One that runs and fails doesn't stop the tool, but its result says so.
+    # Either is tried again next time.
     #
     # @return [Boolean] false if the preparation couldn't be started
     def prepared?(run_strategy)
@@ -154,7 +162,7 @@ module Reviewer
         return false
       end
 
-      update_last_prepared_at
+      result.exit_status.zero? ? update_last_prepared_at : note_failed_preparation
       true
     end
 
@@ -207,6 +215,11 @@ module Reviewer
     end
 
     private
+
+    # Kept now because the tool's own result replaces it
+    def note_failed_preparation
+      @failed_preparation = { command: prepare_command.string, exit_status: exit_status, stdout: stdout, stderr: stderr }.compact
+    end
 
     # Yields the block only when in streaming mode.
     # Centralizes the streaming guard so display methods don't each check independently.

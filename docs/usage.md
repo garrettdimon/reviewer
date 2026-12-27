@@ -247,6 +247,7 @@ A tool also includes these fields when they apply:
 | `files` | The paths its command was given, after mapping and filtering. Absent when it was given none. If a `prepare` command couldn't start, the paths the tool would have been given |
 | `required` | `true` when the tool is [configured as required](configuration.md#tool-order-and-selection) |
 | `install` | How to install a missing tool: its `install` command, or its `install` link |
+| `failed_preparation` | The `prepare` command that ran and failed, with its `exit_status`, `stdout` and `stderr`. The tool was still tried, so its result may be out of date |
 
 Minor releases may add fields, so ignore any you don't recognize.
 
@@ -333,6 +334,8 @@ Reviewer reports what each command's exit status says. A few passing runs prove 
   `config.fail_if_no_examples = true`.
 - **A file-scoped run checks only those files.** Tools without a `files:` block are skipped, so run
   `rvw` without a scope before relying on them.
+- **A failed `prepare` command doesn't fail the run.** The line `Couldn't prepare, so results may be out of date:`
+  before the result names the tool. Add `--raw` to see what the command printed.
 - **Skipped tools and optional missing tools don't fail the run.** Mark a tool `required: true` to fail
   when it isn't installed. To insist on particular checks, see
   [require specific checks](#require-specific-checks).

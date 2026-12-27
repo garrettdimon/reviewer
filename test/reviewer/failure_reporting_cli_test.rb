@@ -144,6 +144,55 @@ module Reviewer
       end
     end
 
+    FAILED_PREPARATION = <<~YAML
+      audit:
+        commands:
+          prepare: echo offline >&2; echo tried >> log; exit 4
+          review: echo
+      other:
+        commands:
+          review: echo
+    YAML
+
+    # A failed update can leave a tool checking old data, so its pass needs a warning
+    def test_preparation_that_fails_is_reported_and_tried_again
+      with_project(FAILED_PREPARATION) do |directory|
+        [%w[], %w[audit], %w[--raw], %w[--format summary]].each.with_index(1) do |arguments, runs|
+          run = rvw(directory, *arguments)
+
+          assert_equal [0, ''], [run.exit_status, run.stderr], arguments.inspect
+          assert_includes run.stdout, "Couldn't prepare, so results may be out of date: Audit\n✓ ", arguments.inspect
+          assert_equal runs, File.readlines(File.join(directory, 'log')).size
+        end
+      end
+    end
+
+    # The preparation can be what installs the tool
+    def test_preparation_that_fails_is_reported_for_a_missing_tool
+      with_project("audit:\n  commands:\n    prepare: exit 1\n    review: absent-command\n") do |directory|
+        assert_match(/1 not installed:.*Couldn't prepare.*: Audit\n- No tools ran: 1 missing/m, rvw(directory).stdout)
+      end
+    end
+
+    def test_json_includes_what_a_failed_preparation_printed
+      with_project(FAILED_PREPARATION) do |directory|
+        audit, other = rvw(directory, '--json').json['tools']
+
+        assert_equal({ 'exit_status' => 4, 'stdout' => '', 'stderr' => "offline\n" }, audit['failed_preparation'].except('command'))
+        refute other.key?('failed_preparation')
+      end
+    end
+
+    def test_a_successful_preparation_ends_the_warning
+      config = "audit:\n  commands:\n    prepare: test -e online\n    review: echo\n"
+
+      with_project(config) do |directory|
+        assert_includes rvw(directory).stdout, "Couldn't prepare"
+        write_project_file(directory, 'online', '')
+        2.times { refute_includes rvw(directory).stdout, "Couldn't prepare" }
+      end
+    end
+
     def test_summary_keeps_the_reason_rake_aborted
       reason = "rake aborted!\nNameError: undefined local variable 'oops'"
       script = "#!/bin/sh\necho 'Loading'\necho \"#{reason}\" >&2\nexit 1\n"

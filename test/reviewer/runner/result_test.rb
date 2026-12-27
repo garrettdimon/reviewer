@@ -47,7 +47,7 @@ module Reviewer
           stdout stderr skipped missing summary_pattern summary_label
         ]
 
-        assert_equal legacy_members + %i[state reason files install required], Result.members
+        assert_equal legacy_members + %i[state reason files install required failed_preparation], Result.members
       end
 
       def test_to_h_maps_tool_keys
@@ -373,6 +373,7 @@ module Reviewer
         def missing? = missing
         def success? = success
         def reported_command = command
+        def failed_preparation = nil
       end
 
       private

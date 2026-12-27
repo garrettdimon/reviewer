@@ -157,6 +157,17 @@ module Reviewer
       end
     end
 
+    def test_a_retry_in_two_steps_keeps_the_failed_preparation
+      with_lint('a.rb' => 'broken named', 'b.rb' => '') do |directory|
+        write(directory, '.reviewer.yml', CONFIG.sub(/prepare: .*/, 'prepare: exit 1'))
+        rvw(directory)
+        write(directory, 'a.rb', '')
+        tool = rvw(directory, 'failed', '--json').json['tools'].first
+
+        assert_equal ['bin/lint', 'exit 1'], [tool['command'], tool.dig('failed_preparation', 'command')]
+      end
+    end
+
     def test_minitest_failures_from_one_file
       test = "require 'minitest/autorun'\nclass OneTest < Minitest::Test\n  def test_one = assert(File.exist?('fixed'))\nend\n"
       config = "tests:\n  commands:\n    review: echo everything >> log; false\n  files:\n    review: ruby\n    pattern: '*_test.rb'\n"
