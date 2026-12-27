@@ -64,12 +64,12 @@ module Reviewer
         cmd = stub_command('timing_five_test')
         6.times { |i| @timing.record_timing(cmd, i.to_f) }
 
-        times = @timing.get_timing(cmd)
-        assert_equal 5, times.size
+        assert_equal [1.0, 2.0, 3.0, 4.0, 5.0], @timing.get_timing(cmd)
       end
 
       def test_average_time_calculates_mean
         cmd = stub_command('timing_average_test')
+        @history.set(:enabled_tool, cmd.raw_string, nil) # Earlier runs leave theirs in the file
         @timing.record_timing(cmd, 1.0)
         @timing.record_timing(cmd, 3.0)
 
