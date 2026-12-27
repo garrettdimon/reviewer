@@ -105,6 +105,7 @@ Doctor never writes `.reviewer.yml`. Missing or invalid configuration is reporte
       "key": "tests",
       "name": "Minitest",
       "skip_in_batch": false,
+      "required": false,
       "commands": {
         "review": "bundle exec rake test"
       },

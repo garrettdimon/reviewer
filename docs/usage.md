@@ -149,7 +149,8 @@ its JSON result includes the project-defined display text as `detail_summary`. T
 when no summary is available.
 
 Use `rvw --capabilities` to print JSON describing configured tools, tags, keywords, and common
-agent workflows without running review commands.
+agent workflows without running review commands. Each tool says whether it's `required`, runs only when named
+(`skip_in_batch`), and accepts files. `rvw doctor` marks the first two as well.
 
 ### How a run ends
 

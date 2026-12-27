@@ -27,6 +27,7 @@ module Reviewer
             key: tool.key,
             name: tool.name,
             skip_in_batch: tool.skip_in_batch?,
+            required: tool.required?,
             commands: configured_commands(tool),
             files: configured_files(tool),
             source: { path: configuration_path, location: tool.key.to_s }

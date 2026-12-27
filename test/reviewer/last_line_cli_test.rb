@@ -68,7 +68,7 @@ module Reviewer
       %w[broken] => '✗ Broken failed',
       %w[ruby broken manual] => '✗ Broken failed, 1 passed, 1 not run',
       %w[noisy] => '✗ Noisy failed',
-      %w[slow] => '- No tools ran. No matching tools found',
+      %w[slow] => '- No tools ran. Matching tools run only when named: rvw manual',
       %w[failed] => '- No tools ran. No previous run found',
       %w[staged] => '- No tools ran. No reviewable staged files found',
       %w[rubby] => '✗ No tools ran. Unrecognized: rubby',

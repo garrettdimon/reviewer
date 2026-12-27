@@ -38,15 +38,27 @@ module Reviewer
       refute_match(/issue found|rvw init/, out)
     end
 
+    def test_marks_skipped_and_required_tools
+      {
+        {} => 'Minitest (tests)',
+        { required: true } => 'Minitest (tests) — required',
+        { skip_in_batch: true } => 'Minitest (tests) — skipped in batch',
+        { skip_in_batch: true, required: true } => 'Minitest (tests) — skipped in batch, required'
+      }.each do |settings, line|
+        assert_match(/^  #{Regexp.escape(line)}$/, capture_output(example_report(**settings)))
+      end
+    end
+
     private
 
-    def example_report
+    def example_report(skip_in_batch: false, required: false)
       report = Doctor::Report.new
       report.set_configuration(path: '.reviewer.yml', state: :valid)
       report.add_configured_tool(
         key: :tests,
         name: 'Minitest',
-        skip_in_batch: false,
+        skip_in_batch: skip_in_batch,
+        required: required,
         commands: { review: 'bundle exec rake test' },
         files: { pattern: '*_test.rb' },
         source: { path: '.reviewer.yml', location: 'tests' }

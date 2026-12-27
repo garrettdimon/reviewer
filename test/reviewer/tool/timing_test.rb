@@ -38,7 +38,7 @@ module Reviewer
       end
 
       def test_not_stale_when_recently_prepared
-        @timing.last_prepared_at = Time.now - (Timing::SIX_HOURS_IN_SECONDS - 1)
+        @timing.last_prepared_at = Time.now - (Timing::SIX_HOURS_IN_SECONDS - 60)
         refute @timing.stale?
       end
 

@@ -79,11 +79,16 @@ module Reviewer
       end
 
       def print_configured_tool(tool)
-        suffix = tool.skip_in_batch ? ' — skipped in batch' : ''
-        printer.puts(:default, "  #{tool.name} (#{tool.key})#{suffix}")
+        printer.puts(:default, "  #{tool_heading(tool)}")
         tool.commands.each { |type, command| print_labeled(COMMAND_LABELS.fetch(type), command) }
         print_files(tool.files) if tool.files.any?
         print_labeled('Configured in', format_source(tool.source))
+      end
+
+      def tool_heading(tool)
+        notes = [('skipped in batch' if tool.skip_in_batch), ('required' if tool.required)].compact.join(', ')
+        heading = "#{tool.name} (#{tool.key})"
+        notes.empty? ? heading : "#{heading} — #{notes}"
       end
 
       def print_files(files)
